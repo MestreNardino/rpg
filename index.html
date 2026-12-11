@@ -38,6 +38,15 @@ h1{margin:4px 0}h2{margin:14px 0 8px;text-transform:uppercase}
 .slot.full{background:#c8e6c9}.slot.over{background:#ffcdd2}
 .ds{display:inline-block;width:24px;height:24px;border:2px solid #243;border-radius:5px;background:#f3e9c8;cursor:pointer;margin:2px;vertical-align:middle}
 .ds.onS{background:#43a047}.ds.onF{background:#e53935}
+.stars{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:3}
+.star{background:#000a;border:2px solid #fff9;border-radius:20px;padding:3px 6px 3px 10px;display:flex;align-items:center;gap:4px;font-weight:bold;font-size:19px}
+.star input{width:50px;padding:2px;margin:0;text-align:center;font-weight:bold}
+.badgeStatus{position:absolute;top:56px;right:12px;font-size:36px;z-index:3;text-shadow:0 2px 8px #000}
+.card.hot{box-shadow:0 0 28px #ff5722,0 8px 30px #0008;border-color:#ff9800}
+#dice{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:99}
+.dicebox{background:linear-gradient(135deg,#0f5f4d,#7fae4c);border:3px solid #123;border-radius:20px;padding:26px 40px;text-align:center;font-size:20px;box-shadow:0 10px 40px #000}
+.dnum{font-size:76px;font-weight:bold;animation:shake .09s infinite}
+@keyframes shake{0%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(4deg) scale(1.08)}100%{transform:rotate(-4deg) scale(1)}}
 @media(max-width:760px){.head{grid-template-columns:1fr}.main{grid-template-columns:1fr}.statbar{grid-template-columns:1fr 1fr 1fr}.stage{min-height:460px}}
 </style></head><body>
 <div id="auth" class="card" style="max-width:520px"><h1>⚔️ RPG Campagna</h1>
@@ -85,8 +94,16 @@ window.hp=(id,d)=>{const c=find(id);save(id,{hp:Math.max(0,Math.min(c.hpMax||0,(
 window.ds=(id,k,n)=>{const c=find(id);save(id,{[k]:(c[k]||0)===n?n-1:n})};
 window.openC=id=>{openId=id;render()};
 window.closeC=()=>{openId=null;render()};
-window.coin=(k,v)=>{const g=chars.find(c=>c.type==="group");save(g.id,{coins:{...g.coins,[k]:Number(v)||0}})};
-window.roll=(name,bonus)=>{const r=1+Math.floor(Math.random()*20);alert(name+"\n🎲 d20 = "+r+" "+fmt(bonus)+" = "+(r+bonus)+(r===20?"\n🌟 CRITICO!":r===1?"\n💀 Fallimento critico!":""))};
+window.coin=(id,k,v)=>{const c=find(id);save(id,{coins:{bronzo:0,argento:0,oro:0,...c.coins,[k]:Number(v)||0}})};
+window.star=(id,k,v)=>{const c=find(id);save(id,{stars:{bronzo:0,argento:0,oro:0,...c.stars,[k]:Number(v)||0}})};
+window.roll=(name,bonus)=>{const d=document.createElement("div");d.id="dice";
+d.innerHTML=`<div class="dicebox"><div>${name}</div><div class="dnum">🎲</div><div class="dres">...</div></div>`;
+document.body.appendChild(d);let n=0;
+const t=setInterval(()=>{d.querySelector(".dnum").textContent=1+Math.floor(Math.random()*20);
+if(++n>18){clearInterval(t);const r=1+Math.floor(Math.random()*20);
+d.querySelector(".dnum").textContent=r;d.querySelector(".dnum").style.animation="none";
+d.querySelector(".dres").innerHTML="🎲 "+r+" "+fmt(bonus)+" = <b>"+(r+bonus)+"</b>"+(r===20?"<br>🌟 CRITICO!":r===1?"<br>💀 Fallimento critico!":"")+"<br><small>tocca per chiudere</small>";
+d.onclick=()=>d.remove()}},70)};
 window.photo=(id,input)=>{const f=input.files[0];if(!f)return;const img=new Image();
 img.onload=()=>{const cv=document.createElement("canvas"),s=Math.min(1,700/img.width);
 cv.width=img.width*s;cv.height=img.height*s;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
@@ -99,10 +116,7 @@ await setDoc(doc(db,"characters","_group"),{type:"group",coins:{bronzo:0,argento
 alert("Schede create!")};
 window.newC=async()=>{const n=prompt("Nome del personaggio:");if(n)await addDoc(collection(db,"characters"),base(n))};
 function groupCard(g){if(!g)return"";const dis=myRole==="master"?"":"disabled";
-return `<div class="card"><h2>👥 Gruppo</h2><div class="row">
-<div><label>🥉 Bronzo</label><input type="number" value="${g.coins?.bronzo||0}" ${dis} onchange="coin('bronzo',this.value)"></div>
-<div><label>🥈 Argento</label><input type="number" value="${g.coins?.argento||0}" ${dis} onchange="coin('argento',this.value)"></div>
-<div><label>🥇 Oro</label><input type="number" value="${g.coins?.oro||0}" ${dis} onchange="coin('oro',this.value)"></div></div>
+return `<div class="card"><h2>👥 Gruppo</h2>
 <label>Note del gruppo</label><textarea rows="3" ${dis} onchange="txt('${g.id}','notes',this.value)">${esc(g.notes)}</textarea></div>`}
 function render(){if(!me)return;
 const list=chars.filter(c=>c.type!=="group"),g=chars.find(c=>c.type==="group");
@@ -113,11 +127,13 @@ h+=`<button onclick="newC()">➕ Nuova scheda</button>`}
 h+="</div>";
 if(!list.length)h+=`<div class="card">Nessuna scheda ancora.</div>`;
 for(const c of list){const pct=c.hpMax?Math.max(0,Math.min(100,100*c.hp/c.hpMax)):0;
-h+=`<div class="card" onclick="openC('${c.id}')" style="cursor:pointer"><h1>${esc(c.name)}</h1>
-${c.photo?`<img class="photo" src="${c.photo}">`:""}
+const st=(c.status||[]).map(icon).join(" ");
+h+=`<div class="card ${st?"hot":""}" onclick="openC('${c.id}')" style="cursor:pointer"><h1>${esc(c.name)}</h1>
+<div style="position:relative">${c.photo?`<img class="photo" src="${c.photo}">`:""}${st?`<div class="badgeStatus">${st}</div>`:""}</div>
 <div class="muted"><b>${esc(c.classe)}</b> · ${esc(c.race)} · Livello ${c.level}${c.player?" · "+esc(c.player):""}</div>
 <div class="bar"><div style="width:${pct}%"></div></div>
-<span class="pill">❤️ PV ${c.hp}/${c.hpMax}</span><span class="pill">🛡️ Armor ${c.armor}</span><span class="pill">🎒 ${esc(c.pack)}</span>
+<span class="pill">❤️ PV ${c.hp}/${c.hpMax}</span><span class="pill">🛡️ Armor ${c.armor}</span><span class="pill">🎒 ${esc(c.pack)}
+</span><span class="pill">🪙 ${c.coins?.bronzo||0} · ${c.coins?.argento||0} · ${c.coins?.oro||0}</span><span class="pill"><span style="color:#e08a4c">★</span>${c.stars?.bronzo||0} <span style="color:#e0e0e0">★</span>${c.stars?.argento||0} <span style="color:#ffd54f">★</span>${c.stars?.oro||0}</span>
 ${(c.status||[]).map(s=>`<span class="pill">${icon(s)} ${s}</span>`).join("")}</div>`}
 $("app").innerHTML=h+groupCard(g)}
 function detail(c,g){const can=myRole==="master"||c.owner===me.uid,dis=can?"":"disabled";
@@ -159,7 +175,12 @@ for(const [s,a] of SKILLS){const p=(c.prof||[]).includes(s),b=modN(c.attrs?.[a]|
 h+=`<div class="skill"><span class="check" onclick="${can?`prof('${c.id}','${s}')`:""}">${p?"☑️":"⬜"}</span>
 <span style="flex:1">${s}</span><b>${fmt(b)}</b><button onclick="roll('${s}',${b})">🎲</button></div>`}
 h+=`</div></div><div>
-<div class="stage">${c.photo?`<img src="${c.photo}">`:`<div class="noimg">📷<br>Nessuna foto<br>tocca il pulsante qui sotto</div>`}`;
+<div class="stage">${c.photo?`<img src="${c.photo}">`:`<div class="noimg">📷<br>Nessuna foto<br>tocca il pulsante qui sotto</div>`}
+<div class="stars">
+<span class="star"><span style="color:#e08a4c">★</span><input type="number" value="${c.stars?.bronzo||0}" ${dis} onchange="star('${c.id}','bronzo',this.value)"></span>
+<span class="star"><span style="color:#e0e0e0">★</span><input type="number" value="${c.stars?.argento||0}" ${dis} onchange="star('${c.id}','argento',this.value)"></span>
+<span class="star"><span style="color:#ffd54f">★</span><input type="number" value="${c.stars?.oro||0}" ${dis} onchange="star('${c.id}','oro',this.value)"></span></div>
+${(c.status||[]).length?`<div class="badgeStatus">${c.status.map(icon).join(" ")}</div>`:""}`;
 for(const a of ATTRS){const v=c.attrs?.[a]||10,[x,y]=POS[a];
 h+=`<div class="attr" style="left:${x}%;top:${y}%">
 <div class="circ" onclick="roll('${FULL[a]}',${modN(v)})"><span class="v">${v}</span><span class="n">${a}</span></div>
@@ -168,6 +189,10 @@ h+=`<div class="attr" style="left:${x}%;top:${y}%">
 h+=`</div><div style="margin-top:10px"><label class="upload">📷 Cambia foto
 <input type="file" accept="image/*" ${dis} style="display:none" onchange="photo('${c.id}',this)"></label></div>
 <div class="vida">VIDA ATUAL: ${c.hp}</div>
+<h2>🪙 Monete</h2><div class="row">
+<div><label>Bronzo</label><input type="number" value="${c.coins?.bronzo||0}" ${dis} onchange="coin('${c.id}','bronzo',this.value)"></div>
+<div><label>Argento</label><input type="number" value="${c.coins?.argento||0}" ${dis} onchange="coin('${c.id}','argento',this.value)"></div>
+<div><label>Oro</label><input type="number" value="${c.coins?.oro||0}" ${dis} onchange="coin('${c.id}','oro',this.value)"></div></div>
 <h2>Stati</h2>`;
 for(const [s,i] of STATUS){const on=(c.status||[]).includes(s);
 h+=`<button ${dis} onclick="tog('${c.id}','${s}')" style="margin:3px;${on?"background:#f9a825;color:#222":""}">${i} ${s}</button>`}
