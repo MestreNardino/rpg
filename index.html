@@ -96,4 +96,98 @@ skills:[{name:"Nuova abilità",level:0,levels:["","","","","",""]}],items:[]}}
 
 async function seed(){
  const b=blank("B-52");Object.assign(b,{player:"Simone",classe:"Patrulheiro",razza:"Umano/Draconico",allineamento:"Caotico",background:"Truffatore",color:"#2e7d32",
- hp:7,hpMax:7,armor:3,pack:"Grande",extra
+ hp:7,hpMax:7,armor:3,pack:"Grande",extra:"",attrs:{FOR:14,DES:16,COS:12,INT:10,SAG:14,CAR:8}});
+await setDoc(doc(db,"characters","b52"),b);
+await setDoc(doc(db,"characters","_group"),{type:"group",name:"Gruppo",coins:{bronzo:0,argento:0,oro:0},items:[],notes:""});
+alert("Fichas criadas!");
+}
+window.seed=seed;
+window.openChar=id=>{openId=id;tab="sheet";render()};
+window.closeChar=()=>{openId=null;render()};
+window.setTab=t=>{tab=t;render()};
+async function save(id,patch){try{await updateDoc(doc(db,"characters",id),patch)}catch(e){alert(e.message)}}
+window.save=save;
+window.num=(id,field,val)=>save(id,{[field]:Number(val)||0});
+window.txt=(id,field,val)=>save(id,{[field]:val});
+window.attr=(id,a,val)=>{const c=chars.find(x=>x.id===id);const attrs={...c.attrs,[a]:Number(val)||10};save(id,{attrs})};
+window.toggleStatus=(id,name)=>{const c=chars.find(x=>x.id===id);let s=[...(c.status||[])];s=s.includes(name)?s.filter(x=>x!==name):[...s,name];save(id,{status:s})};
+const mod=v=>{const m=Math.floor(((v||10)-10)/2);return (m>=0?"+":"")+m};
+const esc=s=>String(s??"").replace(/</g,"&lt;");
+function render(){
+if(!me)return;
+const list=chars.filter(c=>c.type!=="group");
+const group=chars.find(c=>c.type==="group");
+if(openId){
+const c=chars.find(x=>x.id===openId);
+if(!c){openId=null;render();return}
+app.innerHTML=detail(c,group);return;
+}
+let h=`<h1>⚔️ RPG Campagna</h1><p class="muted">Ciao, ${esc(me.email)} · ruolo: <b>${me.role}</b></p>`;
+if(me.role==="master"&&!list.length)h+=`<button class="primary" onclick="seed()">✨ Crea le schede iniziali</button><br><br>`;
+if(!list.length)h+=`<div class="card">Nessuna scheda ancora.${me.role==="master"?" Tocca il pulsante qui sopra per crearle.":" Chiedi al master di crearle."}</div>`;
+for(const c of list){
+const mine=me.role==="master"||c.owner===me.uid;
+h+=`<div class="card" onclick="openChar('${c.id}')" style="cursor:pointer">
+<h2>${esc(c.name)} ${mine?"":"🔒"}</h2>
+<div class="muted">${esc(c.classe)} · ${esc(c.race)} · Livello ${c.level}</div>
+<div style="margin:8px 0"><span class="pill">❤️ ${c.hp}/${c.hpMax}</span><span class="pill">🛡️ CA ${c.armor}</span><span class="pill">🎒 ${esc(c.pack)}</span></div>
+${(c.status||[]).map(s=>`<span class="pill">${s}</span>`).join("")}
+</div>`;
+}
+if(group)h+=groupCard(group);
+app.innerHTML=h;
+}
+function groupCard(g){
+const can=me.role==="master";
+return `<div class="card"><h2>👥 Gruppo</h2>
+<div class="row">
+<div><label>Bronzo</label><input type="number" value="${g.coins?.bronzo||0}" ${can?"":"disabled"} onchange="coin('bronzo',this.value)"></div>
+<div><label>Argento</label><input type="number" value="${g.coins?.argento||0}" ${can?"":"disabled"} onchange="coin('argento',this.value)"></div>
+<div><label>Oro</label><input type="number" value="${g.coins?.oro||0}" ${can?"":"disabled"} onchange="coin('oro',this.value)"></div>
+</div>
+<label>Note del gruppo</label>
+<textarea rows="3" ${can?"":"disabled"} onchange="txt('_group','notes',this.value)">${esc(g.notes)}</textarea>
+</div>`;
+}
+window.coin=(k,v)=>{const g=chars.find(c=>c.type==="group");save("_group",{coins:{...g.coins,[k]:Number(v)||0}})};
+ function detail(c,g){
+const can=me.role==="master"||c.owner===me.uid;
+const dis=can?"":"disabled";
+const statuses=["Avvelenato","Stordito","Spaventato","Affascinato","Paralizzato","Accecato","Assordato","Trattenuto","Prono","Invisibile","Incappucciato","Concentrazione"];
+let h=`<button onclick="closeChar()">← Indietro</button>
+<div class="card" style="margin-top:12px">
+<h1>${esc(c.name)}</h1>
+<div class="muted">${esc(c.classe)} · ${esc(c.race)} · Livello ${c.level}</div>
+<div style="margin:10px 0"><span class="pill">❤️ ${c.hp}/${c.hpMax}</span><span class="pill">🛡️ CA ${c.armor}</span><span class="pill">🎒 ${esc(c.pack)}</span></div>
+<div class="row">
+<div><label>HP attuali</label><input type="number" value="${c.hp}" ${dis} onchange="num('${c.id}','hp',this.value)"></div>
+<div><label>HP massimi</label><input type="number" value="${c.hpMax}" ${dis} onchange="num('${c.id}','hpMax',this.value)"></div>
+<div><label>Classe Armatura</label><input type="number" value="${c.armor}" ${dis} onchange="num('${c.id}','armor',this.value)"></div>
+<div><label>Livello</label><input type="number" value="${c.level}" ${dis} onchange="num('${c.id}','level',this.value)"></div>
+</div>
+<h2>Attributi</h2><div class="row">`;
+for(const a of ["FOR","DES","COS","INT","SAG","CAR"]){
+const v=c.attrs?.[a]||10;
+h+=`<div style="text-align:center"><label>${a}</label><div style="font-size:26px;font-weight:bold">${mod(v)}</div><input type="number" value="${v}" ${dis} onchange="attr('${c.id}','${a}',this.value)"></div>`;
+}
+h+=`</div><h2>Stati</h2><div>`;
+for(const s of statuses){
+const on=(c.status||[]).includes(s);
+h+=`<button ${dis} onclick="toggleStatus('${c.id}','${s}')" style="margin:3px;${on?"background:#8a6d2f;color:#fff":""}">${s}</button>`;
+}
+h+=`</div>
+<label>Nome</label><input value="${esc(c.name)}" ${dis} onchange="txt('${c.id}','name',this.value)">
+<label>Giocatore</label><input value="${esc(c.player)}" ${dis} onchange="txt('${c.id}','player',this.value)">
+<label>Classe</label><input value="${esc(c.classe)}" ${dis} onchange="txt('${c.id}','classe',this.value)">
+<label>Razza</label><input value="${esc(c.race)}" ${dis} onchange="txt('${c.id}','race',this.value)">
+<label>Zaino</label><input value="${esc(c.pack)}" ${dis} onchange="txt('${c.id}','pack',this.value)">
+<label>Abilità e talenti</label><textarea rows="4" ${dis} onchange="txt('${c.id}','abilities',this.value)">${esc(c.abilities)}</textarea>
+<label>Inventario</label><textarea rows="4" ${dis} onchange="txt('${c.id}','inventory',this.value)">${esc(c.inventory)}</textarea>
+<label>Note</label><textarea rows="4" ${dis} onchange="txt('${c.id}','notes',this.value)">${esc(c.notes)}</textarea>
+</div>`;
+if(g)h+=groupCard(g);
+return h;
+}
+</script>
+</body>
+</html>
