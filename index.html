@@ -1,15 +1,20 @@
 <!DOCTYPE html><html lang="it"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RPG Campagna</title><style>
-body{font-family:Georgia,serif;background:#1a1512;color:#e8dcc3;margin:0;padding:16px;max-width:800px;margin:auto}
+body{font-family:Georgia,serif;background:#1a1512;color:#e8dcc3;margin:0;padding:16px;max-width:820px;margin:auto}
 .card{background:#2a211a;border:1px solid #8a6d2f;border-radius:12px;padding:16px;margin:12px 0}
 input,textarea,select{width:100%;padding:10px;margin:4px 0 10px;border-radius:8px;border:1px solid #8a6d2f;background:#171210;color:#e8dcc3;box-sizing:border-box;font-size:16px}
-button{padding:10px 16px;border-radius:8px;border:1px solid #8a6d2f;background:#3a2d20;color:#e8dcc3;cursor:pointer;font-size:15px}
+button{padding:10px 14px;border-radius:8px;border:1px solid #8a6d2f;background:#3a2d20;color:#e8dcc3;cursor:pointer;font-size:15px}
 .primary{background:#8a6d2f;color:#fff}.hidden{display:none}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:90px}
 .pill{display:inline-block;background:#3a2d20;border:1px solid #8a6d2f;border-radius:20px;padding:3px 10px;margin:2px}
 .muted{color:#b8a888}label{font-size:13px;color:#b8a888}
-h1{color:#d4af37}h2{color:#d4af37;font-size:19px}
+h1{color:#d4af37}h2{color:#d4af37;font-size:19px;margin:18px 0 8px}
+.photo{width:100%;max-height:340px;object-fit:cover;border-radius:10px;margin:8px 0}
+.bar{background:#171210;border:1px solid #8a6d2f;border-radius:8px;height:18px;overflow:hidden}
+.bar>div{background:#c0392b;height:100%}
+.skill{display:flex;justify-content:space-between;align-items:center;padding:6px 4px;border-bottom:1px solid #3a2d20}
+.skill button{padding:4px 10px}
 </style></head><body>
 <div id="auth" class="card"><h1>⚔️ RPG Campagna</h1>
 <label>Email</label><input id="email" type="email">
@@ -21,13 +26,19 @@ h1{color:#d4af37}h2{color:#d4af37;font-size:19px}
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,updateDoc,collection,onSnapshot,addDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,addDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyDD9h0nk5gToMEkhuFx3S253PxxurUCNg8",authDomain:"rpg---campanha.firebaseapp.com",projectId:"rpg---campanha",storageBucket:"rpg---campanha.firebasestorage.app",messagingSenderId:"484161793364",appId:"1:484161793364:web:968c94461be705bdc56cc1"};
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb);
 let me=null,myRole="player",chars=[],openId=null;
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/</g,"&lt;");
-const mod=v=>{const m=Math.floor(((v||10)-10)/2);return(m>=0?"+":"")+m};
+const ATTRS=["FOR","DES","COS","INT","SAG","CAR"];
+const SKILLS=[["Atletica","FOR"],["Acrobazia","DES"],["Furtività","DES"],["Rapidità di mano","DES"],["Arcano","INT"],["Storia","INT"],["Indagare","INT"],["Natura","INT"],["Religione","INT"],["Addestrare animali","SAG"],["Intuizione","SAG"],["Medicina","SAG"],["Percezione","SAG"],["Sopravvivenza","SAG"],["Inganno","CAR"],["Intimidire","CAR"],["Intrattenere","CAR"],["Persuasione","CAR"]];
+const STATUS=[["Avvelenato","☠️"],["In fiamme","🔥"],["Folle","🌀"],["Malato","🤢"],["Ferito","🩸"],["Stordito","💫"],["Paralizzato","⚡"],["Cieco","🙈"],["Spaventato","😱"],["Affascinato","💖"],["Esausto","🥱"],["Benedetto","✨"],["Maledetto","🌑"],["Invisibile","👻"]];
+const PACKS={Piccolo:10,Medio:13,Grande:16};
+const esc=s=>String(s??"").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const modN=v=>Math.floor(((v||10)-10)/2);
+const fmt=v=>(v>=0?"+":"")+v;
+const icon=s=>(STATUS.find(x=>x[0]===s)||["",""])[1];
 $("login").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value)}catch(e){alert(e.message)}};
 $("register").onclick=async()=>{try{const r=await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value);await setDoc(doc(db,"users",r.user.uid),{email:r.user.email,role:"player"})}catch(e){alert(e.message)}};
 $("logout").onclick=()=>signOut(auth);
@@ -38,60 +49,95 @@ try{const s=await getDoc(doc(db,"users",u.uid));myRole=s.exists()?s.data().role:
 onSnapshot(collection(db,"characters"),snap=>{chars=snap.docs.map(d=>({id:d.id,...d.data()}));render()},e=>alert(e.message));
 });
 async function save(id,p){try{await updateDoc(doc(db,"characters",id),p)}catch(e){alert(e.message)}}
-window.save=save;
+const find=id=>chars.find(x=>x.id===id);
 window.num=(id,f,v)=>save(id,{[f]:Number(v)||0});
 window.txt=(id,f,v)=>save(id,{[f]:v});
-window.attr=(id,a,v)=>{const c=chars.find(x=>x.id===id);save(id,{attrs:{...c.attrs,[a]:Number(v)||10}})};
-window.tog=(id,s)=>{const c=chars.find(x=>x.id===id);let a=[...(c.status||[])];a=a.includes(s)?a.filter(x=>x!==s):[...a,s];save(id,{status:a})};
+window.attr=(id,a,v)=>save(id,{attrs:{...find(id).attrs,[a]:Number(v)||10}});
+window.tog=(id,s)=>{let a=[...(find(id).status||[])];a=a.includes(s)?a.filter(x=>x!==s):[...a,s];save(id,{status:a})};
+window.prof=(id,s)=>{let a=[...(find(id).prof||[])];a=a.includes(s)?a.filter(x=>x!==s):[...a,s];save(id,{prof:a})};
+window.hp=(id,d)=>{const c=find(id);save(id,{hp:Math.max(0,Math.min(c.hpMax||0,(c.hp||0)+d))})};
 window.openC=id=>{openId=id;render()};
 window.closeC=()=>{openId=null;render()};
 window.coin=(k,v)=>{const g=chars.find(c=>c.type==="group");save(g.id,{coins:{...g.coins,[k]:Number(v)||0}})};
+window.roll=(name,bonus)=>{const r=1+Math.floor(Math.random()*20);alert(name+"\n🎲 d20 = "+r+" "+fmt(bonus)+" = "+(r+bonus)+(r===20?"\n🌟 CRITICO!":r===1?"\n💀 Fallimento critico!":""))};
+window.photo=(id,input)=>{const f=input.files[0];if(!f)return;const img=new Image();
+img.onload=()=>{const cv=document.createElement("canvas"),s=Math.min(1,500/img.width);
+cv.width=img.width*s;cv.height=img.height*s;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+save(id,{photo:cv.toDataURL("image/jpeg",.8)})};img.src=URL.createObjectURL(f)};
+window.del=async id=>{if(confirm("Eliminare questa scheda per sempre?")){openId=null;await deleteDoc(doc(db,"characters",id))}};
 window.seed=async()=>{
-await setDoc(doc(db,"characters","b52"),{name:"B-52",player:"",classe:"",race:"",level:1,owner:"",hp:7,hpMax:7,armor:3,pack:"Grande",extra:"",attrs:{FOR:14,DES:16,COS:12,INT:10,SAG:14,CAR:8},status:[],abilities:"",inventory:"",notes:""});
+await setDoc(doc(db,"characters","b52"),{name:"B-52",player:"",classe:"",race:"",level:1,owner:"",hp:7,hpMax:7,armor:3,pack:"Grande",extra:0,attrs:{FOR:14,DES:16,COS:12,INT:10,SAG:14,CAR:8},status:[],prof:[],abilities:"",inventory:"",notes:"",photo:""});
 await setDoc(doc(db,"characters","_group"),{type:"group",coins:{bronzo:0,argento:0,oro:0},notes:""});
 alert("Schede create!")};
 window.newC=async()=>{const n=prompt("Nome del personaggio:");if(!n)return;
-await addDoc(collection(db,"characters"),{name:n,player:"",classe:"",race:"",level:1,owner:"",hp:10,hpMax:10,armor:10,pack:"Medio",extra:"",attrs:{FOR:10,DES:10,COS:10,INT:10,SAG:10,CAR:10},status:[],abilities:"",inventory:"",notes:""})};
-function groupCard(g){if(!g)return"";const can=myRole==="master",dis=can?"":"disabled";
+await addDoc(collection(db,"characters"),{name:n,player:"",classe:"",race:"",level:1,owner:"",hp:10,hpMax:10,armor:10,pack:"Medio",extra:0,attrs:{FOR:10,DES:10,COS:10,INT:10,SAG:10,CAR:10},status:[],prof:[],abilities:"",inventory:"",notes:"",photo:""})};
+function groupCard(g){if(!g)return"";const dis=myRole==="master"?"":"disabled";
 return `<div class="card"><h2>👥 Gruppo</h2><div class="row">
-<div><label>Bronzo</label><input type="number" value="${g.coins?.bronzo||0}" ${dis} onchange="coin('bronzo',this.value)"></div>
-<div><label>Argento</label><input type="number" value="${g.coins?.argento||0}" ${dis} onchange="coin('argento',this.value)"></div>
-<div><label>Oro</label><input type="number" value="${g.coins?.oro||0}" ${dis} onchange="coin('oro',this.value)"></div></div>
+<div><label>🥉 Bronzo</label><input type="number" value="${g.coins?.bronzo||0}" ${dis} onchange="coin('bronzo',this.value)"></div>
+<div><label>🥈 Argento</label><input type="number" value="${g.coins?.argento||0}" ${dis} onchange="coin('argento',this.value)"></div>
+<div><label>🥇 Oro</label><input type="number" value="${g.coins?.oro||0}" ${dis} onchange="coin('oro',this.value)"></div></div>
 <label>Note del gruppo</label><textarea rows="3" ${dis} onchange="txt('${g.id}','notes',this.value)">${esc(g.notes)}</textarea></div>`}
 function render(){if(!me)return;
 const list=chars.filter(c=>c.type!=="group"),g=chars.find(c=>c.type==="group");
-if(openId){const c=chars.find(x=>x.id===openId);if(c){$("app").innerHTML=detail(c,g);return}openId=null}
+if(openId){const c=find(openId);if(c){$("app").innerHTML=detail(c,g);return}openId=null}
 let h=`<h1>⚔️ RPG Campagna</h1><p class="muted">${esc(me.email)} · ruolo: <b>${myRole}</b></p>`;
 if(myRole==="master"){if(!list.length)h+=`<button class="primary" onclick="seed()">✨ Crea le schede iniziali</button> `;
 h+=`<button onclick="newC()">➕ Nuova scheda</button><br><br>`}
 if(!list.length)h+=`<div class="card">Nessuna scheda ancora.</div>`;
-for(const c of list)h+=`<div class="card" onclick="openC('${c.id}')" style="cursor:pointer"><h2>${esc(c.name)}</h2>
-<div class="muted">${esc(c.classe)} · ${esc(c.race)} · Livello ${c.level}</div>
-<div style="margin:8px 0"><span class="pill">❤️ ${c.hp}/${c.hpMax}</span><span class="pill">🛡️ CA ${c.armor}</span><span class="pill">🎒 ${esc(c.pack)}</span></div>
-${(c.status||[]).map(s=>`<span class="pill">${s}</span>`).join("")}</div>`;
+for(const c of list){const pct=c.hpMax?Math.max(0,Math.min(100,100*c.hp/c.hpMax)):0;
+h+=`<div class="card" onclick="openC('${c.id}')" style="cursor:pointer"><h2>${esc(c.name)}</h2>
+${c.photo?`<img class="photo" src="${c.photo}">`:""}
+<div class="muted">${esc(c.classe)} · ${esc(c.race)} · Livello ${c.level}${c.player?" · "+esc(c.player):""}</div>
+<div class="bar" style="margin:8px 0"><div style="width:${pct}%"></div></div>
+<span class="pill">❤️ ${c.hp}/${c.hpMax}</span><span class="pill">🛡️ CA ${c.armor}</span><span class="pill">🎒 ${esc(c.pack)}</span>
+${(c.status||[]).map(s=>`<span class="pill">${icon(s)} ${s}</span>`).join("")}</div>`}
 $("app").innerHTML=h+groupCard(g)}
 function detail(c,g){const can=myRole==="master"||c.owner===me.uid,dis=can?"":"disabled";
-const ST=["Avvelenato","In fiamme","Folle","Malato","Ferito","Stordito","Paralizzato","Cieco","Spaventato","Affascinato","Esausto","Benedetto","Maledetto","Invisibile"];
+const pct=c.hpMax?Math.max(0,Math.min(100,100*c.hp/c.hpMax)):0;
+const slots=(PACKS[c.pack]||13)+(c.extra||0);
+const used=String(c.inventory||"").split("\n").filter(x=>x.trim()).length;
 let h=`<button onclick="closeC()">← Indietro</button><div class="card"><h1>${esc(c.name)}</h1>
+${c.photo?`<img class="photo" src="${c.photo}">`:""}
+<label>📷 Foto del personaggio</label><input type="file" accept="image/*" ${dis} onchange="photo('${c.id}',this)">
 <div class="muted">${esc(c.classe)} · ${esc(c.race)} · Livello ${c.level}</div>
-<div class="row">
+<h2>❤️ Punti ferita</h2><div class="bar"><div style="width:${pct}%"></div></div>
+<div class="row" style="align-items:end">
 <div><label>HP</label><input type="number" value="${c.hp}" ${dis} onchange="num('${c.id}','hp',this.value)"></div>
 <div><label>HP max</label><input type="number" value="${c.hpMax}" ${dis} onchange="num('${c.id}','hpMax',this.value)"></div>
-<div><label>CA</label><input type="number" value="${c.armor}" ${dis} onchange="num('${c.id}','armor',this.value)"></div>
+<div><button ${dis} onclick="hp('${c.id}',-1)">−1</button> <button ${dis} onclick="hp('${c.id}',1)">+1</button></div></div>
+<div class="row">
+<div><label>🛡️ Classe armatura</label><input type="number" value="${c.armor}" ${dis} onchange="num('${c.id}','armor',this.value)"></div>
 <div><label>Livello</label><input type="number" value="${c.level}" ${dis} onchange="num('${c.id}','level',this.value)"></div></div>
-<h2>Attributi</h2><div class="row">`;
-for(const a of["FOR","DES","COS","INT","SAG","CAR"]){const v=c.attrs?.[a]||10;
-h+=`<div style="text-align:center"><label>${a}</label><div style="font-size:24px;font-weight:bold">${mod(v)}</div><input type="number" value="${v}" ${dis} onchange="attr('${c.id}','${a}',this.value)"></div>`}
-h+=`</div><h2>Stati</h2>`;
-for(const s of ST){const on=(c.status||[]).includes(s);
-h+=`<button ${dis} onclick="tog('${c.id}','${s}')" style="margin:3px;${on?"background:#8a6d2f;color:#fff":""}">${s}</button>`}
-h+=`<label>Nome</label><input value="${esc(c.name)}" ${dis} onchange="txt('${c.id}','name',this.value)">
+<h2>Attributi <span class="muted">(tocca per tirare)</span></h2><div class="row">`;
+for(const a of ATTRS){const v=c.attrs?.[a]||10;
+h+=`<div style="text-align:center"><label>${a}</label>
+<div style="font-size:26px;font-weight:bold;cursor:pointer" onclick="roll('${a}',${modN(v)})">${fmt(modN(v))} 🎲</div>
+<input type="number" value="${v}" ${dis} onchange="attr('${c.id}','${a}',this.value)"></div>`}
+h+=`</div><h2>Abilità <span class="muted">(● = competente, +2)</span></h2>`;
+for(const [s,a] of SKILLS){const p=(c.prof||[]).includes(s),b=modN(c.attrs?.[a]||10)+(p?2:0);
+h+=`<div class="skill"><span>${p?"●":"○"} ${s} <span class="muted">(${a})</span></span>
+<span><b>${fmt(b)}</b> <button onclick="roll('${s}',${b})">🎲</button>
+<button ${dis} onclick="prof('${c.id}','${s}')">${p?"Togli":"Competente"}</button></span></div>`}
+h+=`<h2>Stati</h2>`;
+for(const [s,i] of STATUS){const on=(c.status||[]).includes(s);
+h+=`<button ${dis} onclick="tog('${c.id}','${s}')" style="margin:3px;${on?"background:#8a6d2f;color:#fff":""}">${i} ${s}</button>`}
+h+=`<h2>🎒 Zaino</h2><div class="row">
+<div><label>Tipo</label><select ${dis} onchange="txt('${c.id}','pack',this.value)">
+${Object.keys(PACKS).map(p=>`<option ${p===c.pack?"selected":""}>${p}</option>`).join("")}</select></div>
+<div><label>Spazi extra</label><input type="number" value="${c.extra||0}" ${dis} onchange="num('${c.id}','extra',this.value)"></div>
+<div><label>Spazi usati</label><div style="font-size:22px;padding:8px 0;${used>slots?"color:#e74c3c":""}">${used} / ${slots}</div></div></div>
+<label>Inventario (un oggetto per riga)</label>
+<textarea rows="6" ${dis} onchange="txt('${c.id}','inventory',this.value)">${esc(c.inventory)}</textarea>
+<h2>Personaggio</h2>
+<label>Nome</label><input value="${esc(c.name)}" ${dis} onchange="txt('${c.id}','name',this.value)">
 <label>Giocatore</label><input value="${esc(c.player)}" ${dis} onchange="txt('${c.id}','player',this.value)">
 <label>Classe</label><input value="${esc(c.classe)}" ${dis} onchange="txt('${c.id}','classe',this.value)">
 <label>Razza</label><input value="${esc(c.race)}" ${dis} onchange="txt('${c.id}','race',this.value)">
-<label>Zaino</label><input value="${esc(c.pack)}" ${dis} onchange="txt('${c.id}','pack',this.value)">
-<label>Abilità</label><textarea rows="4" ${dis} onchange="txt('${c.id}','abilities',this.value)">${esc(c.abilities)}</textarea>
-<label>Inventario</label><textarea rows="4" ${dis} onchange="txt('${c.id}','inventory',this.value)">${esc(c.inventory)}</textarea>
-<label>Note</label><textarea rows="4" ${dis} onchange="txt('${c.id}','notes',this.value)">${esc(c.notes)}</textarea></div>`;
-return h+groupCard(g)}
+<label>Capacità speciali</label><textarea rows="4" ${dis} onchange="txt('${c.id}','abilities',this.value)">${esc(c.abilities)}</textarea>
+<label>Note</label><textarea rows="4" ${dis} onchange="txt('${c.id}','notes',this.value)">${esc(c.notes)}</textarea>`;
+if(myRole==="master")h+=`<h2>👑 Master</h2>
+<label>UID del giocatore proprietario</label>
+<input value="${esc(c.owner)}" onchange="txt('${c.id}','owner',this.value)" placeholder="Incolla qui l'UID del giocatore">
+<button onclick="del('${c.id}')" style="background:#7b241c;color:#fff">🗑️ Elimina scheda</button>`;
+return h+"</div>"+groupCard(g)}
 </script></body></html>
