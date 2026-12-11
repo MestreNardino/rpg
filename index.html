@@ -47,7 +47,14 @@ h1{margin:4px 0}h2{margin:14px 0 8px;text-transform:uppercase}
 .dicebox{background:linear-gradient(135deg,#0f5f4d,#7fae4c);border:3px solid #123;border-radius:20px;padding:26px 40px;text-align:center;font-size:20px;box-shadow:0 10px 40px #000}
 .dnum{font-size:76px;font-weight:bold;animation:shake .09s infinite}
 @keyframes shake{0%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(4deg) scale(1.08)}100%{transform:rotate(-4deg) scale(1)}}
-@media(max-width:760px){.head{grid-template-columns:1fr}.main{grid-template-columns:1fr}.statbar{grid-template-columns:1fr 1fr 1fr}.stage{min-height:460px}}
+.mesa{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.tablebox{position:relative;aspect-ratio:1;border:3px solid #243;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#8fd14f,#0f766e 60%,#083f3a)}
+.tablebox img{width:100%;height:100%;object-fit:contain}
+.initrow{display:flex;align-items:center;gap:8px;background:#0003;border:2px solid #243;border-radius:12px;padding:7px 10px;margin:6px 0}
+.initrow.turn{border-color:#ffd54f;box-shadow:0 0 14px #ffd54f}
+.initnum{font-size:24px;font-weight:bold;min-width:38px;text-align:center}
+@media(max-width:760px){.mesa{grid-template-columns:1fr}}
+  @media(max-width:760px){.head{grid-template-columns:1fr}.main{grid-template-columns:1fr}.statbar{grid-template-columns:1fr 1fr 1fr}.stage{min-height:460px}}
 </style></head><body>
 <div id="auth" class="card" style="max-width:520px"><h1>⚔️ RPG Campagna</h1>
 <label>Email</label><input id="email" type="email">
@@ -96,6 +103,26 @@ window.openC=id=>{openId=id;render()};
 window.closeC=()=>{openId=null;render()};
 window.coin=(id,k,v)=>{const c=find(id);save(id,{coins:{bronzo:0,argento:0,oro:0,...c.coins,[k]:Number(v)||0}})};
 window.star=(id,k,v)=>{const c=find(id);save(id,{stars:{bronzo:0,argento:0,oro:0,...c.stars,[k]:Number(v)||0}})};
+  window.addCharCombat=gid=>{const g=find(gid),c=find($("combatSel").value);if(!c)return;
+if((g.combat||[]).some(x=>x.charId===c.id))return alert("Già in combattimento");
+const bonus=c.init===""||c.init==null?modN(c.attrs?.DES||10):Number(c.init);
+save(gid,{combat:[...(g.combat||[]),{type:"char",charId:c.id,name:c.name,bonus,init:null}]})};
+window.addMonster=gid=>{const g=find(gid),n=$("monName").value.trim();if(!n)return;
+save(gid,{combat:[...(g.combat||[]),{type:"monster",name:n,bonus:Number($("monBonus").value)||0,init:null}]})};
+window.delCombat=(gid,i)=>{const g=find(gid);save(gid,{combat:(g.combat||[]).filter((_,j)=>j!==i)})};
+window.clearCombat=gid=>{if(confirm("Finire il combattimento?"))save(gid,{combat:[],turn:0})};
+window.resetInit=gid=>{const g=find(gid);save(gid,{turn:0,combat:(g.combat||[]).map(x=>({...x,init:null}))})};
+window.nextTurn=gid=>{const g=find(gid),n=(g.combat||[]).length;if(n)save(gid,{turn:((g.turn||0)+1)%n})};
+window.rollInit=(gid,i)=>{const g=find(gid),x=g.combat[i];
+const d=document.createElement("div");d.id="dice";
+d.innerHTML=`<div class="dicebox"><div>Iniziativa · ${esc(x.name)}</div><div class="dnum">🎲</div><div class="dres">...</div></div>`;
+document.body.appendChild(d);let n=0;
+const t=setInterval(()=>{d.querySelector(".dnum").textContent=1+Math.floor(Math.random()*20);
+if(++n>18){clearInterval(t);const r=1+Math.floor(Math.random()*20),tot=r+x.bonus;
+d.querySelector(".dnum").textContent=r;d.querySelector(".dnum").style.animation="none";
+d.querySelector(".dres").innerHTML="🎲 "+r+" "+fmt(x.bonus)+" = <b>"+tot+"</b><br><small>tocca per chiudere</small>";
+const combat=g.combat.map((y,j)=>j===i?{...y,init:tot}:y);save(gid,{combat});
+d.onclick=()=>d.remove()}},70)};
 window.roll=(name,bonus)=>{const d=document.createElement("div");d.id="dice";
 d.innerHTML=`<div class="dicebox"><div>${name}</div><div class="dnum">🎲</div><div class="dres">...</div></div>`;
 document.body.appendChild(d);let n=0;
@@ -115,8 +142,36 @@ await setDoc(doc(db,"characters","b52"),{...b,player:"Simone",classe:"Patrulheir
 await setDoc(doc(db,"characters","_group"),{type:"group",coins:{bronzo:0,argento:0,oro:0},notes:""});
 alert("Schede create!")};
 window.newC=async()=>{const n=prompt("Nome del personaggio:");if(n)await addDoc(collection(db,"characters"),base(n))};
-function groupCard(g){if(!g)return"";const dis=myRole==="master"?"":"disabled";
-return `<div class="card"><h2>👥 Gruppo</h2>
+function groupCard(g){if(!g)return"";const master=myRole==="master",dis=master?"":"disabled";
+const combat=(g.combat||[]).map((x,i)=>({...x,i})).sort((a,b)=>(b.init??-999)-(a.init??-999));
+let rows=combat.map((x,pos)=>{const ch=x.charId?find(x.charId):null;
+const canRoll=(x.type==="monster"&&master)||(ch&&ch.owner===me.uid)||(master&&ch&&!ch.owner);
+return `<div class="initrow ${pos===(g.turn||0)&&x.init!=null?"turn":""}">
+<div class="initnum">${x.init??"—"}</div>
+<div style="flex:1"><b>${x.type==="monster"?"👹":"⚔️"} ${esc(x.name)}</b><br><small>${fmt(x.bonus)} iniziativa</small></div>
+<button ${canRoll?"":"disabled"} onclick="rollInit('${g.id}',${x.i})">🎲</button>
+${master?`<button onclick="delCombat('${g.id}',${x.i})">✕</button>`:""}</div>`}).join("");
+if(!combat.length)rows=`<p class="muted">Nessun combattimento in corso.</p>`;
+let controls="";
+if(master){const list=chars.filter(c=>c.type!=="group");
+controls=`<label>Aggiungi personaggio</label><div class="row">
+<div><select id="combatSel">${list.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div>
+<div><button onclick="addCharCombat('${g.id}')">➕</button></div></div>
+<label>Aggiungi mostro</label><div class="row">
+<div><input id="monName" placeholder="Nome del mostro"></div>
+<div><input id="monBonus" type="number" value="0" placeholder="Bonus"></div>
+<div><button onclick="addMonster('${g.id}')">➕</button></div></div>
+<div class="row"><div><button onclick="nextTurn('${g.id}')">▶️ Prossimo turno</button></div>
+<div><button onclick="resetInit('${g.id}')">🔄 Nuovo round</button></div>
+<div><button onclick="clearCombat('${g.id}')">🏁 Fine</button></div></div>`}
+return `<div class="card"><h2>🪑 Mesa</h2><div class="mesa"><div>
+<div class="tablebox">${g.photo?`<img src="${g.photo}">`:`<div class="noimg">🪑<br>La mesa è vuota</div>`}</div>
+${master?`<div style="margin-top:10px"><label class="upload">📷 Immagine della mesa
+<input type="file" accept="image/*" style="display:none" onchange="photo('${g.id}',this)"></label>
+<button onclick="txt('${g.id}','photo','')">🗑️ Togli immagine</button></div>`:""}
+<label>Cosa c'è sulla mesa</label>
+<textarea rows="3" ${dis} onchange="txt('${g.id}','table',this.value)" placeholder="Oggetti, mappa, indizi...">${esc(g.table)}</textarea>
+</div><div><h2>⚡ Iniziativa</h2>${rows}${controls}</div></div>
 <label>Note del gruppo</label><textarea rows="3" ${dis} onchange="txt('${g.id}','notes',this.value)">${esc(g.notes)}</textarea></div>`}
 function render(){if(!me)return;
 const list=chars.filter(c=>c.type!=="group"),g=chars.find(c=>c.type==="group");
@@ -133,7 +188,7 @@ h+=`<div class="card ${st?"hot":""}" onclick="openC('${c.id}')" style="cursor:po
 <div class="muted"><b>${esc(c.classe)}</b> · ${esc(c.race)} · Livello ${c.level}${c.player?" · "+esc(c.player):""}</div>
 <div class="bar"><div style="width:${pct}%"></div></div>
 <span class="pill">❤️ PV ${c.hp}/${c.hpMax}</span><span class="pill">🛡️ Armor ${c.armor}</span><span class="pill">🎒 ${esc(c.pack)}
-</span><span class="pill">🪙 ${c.coins?.bronzo||0} · ${c.coins?.argento||0} · ${c.coins?.oro||0}</span><span class="pill"><span style="color:#e08a4c">★</span>${c.stars?.bronzo||0} <span style="color:#e0e0e0">★</span>${c.stars?.argento||0} <span style="color:#ffd54f">★</span>${c.stars?.oro||0}</span>
+</span><span class="pill"><span style="color:#e08a4c">●</span><span style="color:#e0e0e0">●</span><span style="color:#ffd54f">●</span> ${c.coins?.bronzo||0} · ${c.coins?.argento||0} · ${c.coins?.oro||0}</span><span class="pill"><span style="color:#e08a4c">★</span>${c.stars?.bronzo||0} <span style="color:#e0e0e0">★</span>${c.stars?.argento||0} <span style="color:#ffd54f">★</span>${c.stars?.oro||0}</span>
 ${(c.status||[]).map(s=>`<span class="pill">${icon(s)} ${s}</span>`).join("")}</div>`}
 $("app").innerHTML=h+groupCard(g)}
 function detail(c,g){const can=myRole==="master"||c.owner===me.uid,dis=can?"":"disabled";
@@ -189,7 +244,7 @@ h+=`<div class="attr" style="left:${x}%;top:${y}%">
 h+=`</div><div style="margin-top:10px"><label class="upload">📷 Cambia foto
 <input type="file" accept="image/*" ${dis} style="display:none" onchange="photo('${c.id}',this)"></label></div>
 <div class="vida">VIDA ATUAL: ${c.hp}</div>
-<h2>🪙 Monete</h2><div class="row">
+<h2>Monete</h2><div class="row">
 <div><label>Bronzo</label><input type="number" value="${c.coins?.bronzo||0}" ${dis} onchange="coin('${c.id}','bronzo',this.value)"></div>
 <div><label>Argento</label><input type="number" value="${c.coins?.argento||0}" ${dis} onchange="coin('${c.id}','argento',this.value)"></div>
 <div><label>Oro</label><input type="number" value="${c.coins?.oro||0}" ${dis} onchange="coin('${c.id}','oro',this.value)"></div></div>
@@ -211,5 +266,5 @@ if(myRole==="master")h+=`<h2>👑 Master</h2>
 <label>UID del giocatore proprietario</label>
 <input value="${esc(c.owner)}" onchange="txt('${c.id}','owner',this.value)" placeholder="Incolla qui l'UID del giocatore">
 <button onclick="del('${c.id}')" style="background:#7b241c">🗑️ Elimina scheda</button>`;
-return h+"</div>"+groupCard(g)}
+return h+"</div>"}
 </script></body></html>
