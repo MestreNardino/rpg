@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPG Campagna</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}
+body{margin:0;background:#14161c;color:#eee}
+header{background:#1d2029;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+button{background:#3b6ea5;color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer}
+button.alt{background:#444}button.danger{background:#a53b3b}
+input,select,textarea{background:#23262f;color:#eee;border:1px solid #444;border-radius:8px;padding:8px;width:100%}
+.wrap{max-width:1000px;margin:auto;padding:16px}
+.card{background:#1d2029;border:2px solid #333;border-radius:14px;padding:14px;cursor:pointer;position:relative;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.bar{background:#333;border-radius:99px;height:14px;overflow:hidden;margin:4px 0 8px}
+.bar>i{display:block;height:100%;background:#7b5ea7;transition:.4s}
+.bar.hp>i{background:#c0392b}.bar.rest>i{background:#2980b9}.bar.food>i{background:#e67e22}
+small{color:#aaa}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.tabs{display:flex;gap:8px;margin:14px 0}.tabs button{flex:1}
+.panel{background:#1d2029;border-radius:14px;padding:16px;margin-bottom:14px}
+.attrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.attr{background:#23262f;border-radius:12px;padding:10px;text-align:center}
+.attr b{font-size:26px}.chip{display:inline-block;margin:4px;padding:8px 10px;border-radius:99px;background:#2a2d36;cursor:pointer;border:2px solid transparent}
+.chip.on{border-color:#fff;font-weight:bold}
+@keyframes flick{0%,100%{box-shadow:0 0 18px 4px #e67e22}50%{box-shadow:0 0 30px 10px #c0392b}}
+@keyframes sway{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(.6deg)}}
+.fx-fire{border-color:#e67e22!important;animation:flick 1s infinite}
+.fx-poison{border-color:#27ae60!important;background:#16241b}
+.fx-mad{border-color:#8e44ad!important;animation:sway 2s infinite}
+.fx-blessed{border-color:#f1c40f!important;box-shadow:0 0 22px #f1c40f}
+.fx-cursed{border-color:#6c3483!important;filter:brightness(.75)}
+.fx-sick{filter:saturate(.4)}
+.inv{display:grid;gap:2px;background:#111;padding:6px;border-radius:12px;overflow:auto}
+.cell{background:#262a33;aspect-ratio:1;border-radius:3px;min-width:18px;cursor:pointer}
+.item{background:#3b6ea5;border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;padding:2px;cursor:pointer;z-index:2}
+.node{display:inline-flex;width:42px;height:42px;border-radius:50%;background:#333;align-items:center;justify-content:center;margin:4px;cursor:pointer;border:2px solid #555}
+.node.on{background:#7b5ea7;border-color:#fff}
+.hidden{display:none}label{font-size:12px;color:#aaa}
+</style>
+</head>
+<body>
+<header><b>⚔️ RPG Campagna</b><span id="who"></span><button id="logout" class="alt hidden">Esci</button></header>
+<div class="wrap">
+<div id="auth" class="panel">
+<h2>Accedi</h2>
+<label>Email</label><input id="email" type="email">
+<label>Password</label><input id="pass" type="password">
+<div class="row" style="margin-top:10px"><button id="login">Accedi</button><button id="register" class="alt">Registrati</button></div>
+<p><small>Prima volta? Tocca Registrati. Il master attiva poi i permessi.</small></p>
+</div>
+<div id="app" class="hidden"></div>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,onSnapshot,setDoc,updateDoc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={apiKey:"AIzaSyDD9h0nk5gToMEkhuFx3S253PxxurUCNg8",authDomain:"rpg---campanha.firebaseapp.com",projectId:"rpg---campanha",storageBucket:"rpg---campanha.firebasestorage.app",messagingSenderId:"484161793364",appId:"1:484161793364:web:968c94461be705bdc56cc1"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+let me=null,myRole="player",chars=[],group=null,openId=null,tab="sheet";
+const $=id=>document.getElementById(id);
+const ATTRS=["FOR","DES","COS","INT","SAG","CAR"];
+const SKILLS=[["Atletica","FOR"],["Acrobazia","DES"],["Furtività","DES"],["Rapidità di mano","DES"],["Arcano","INT"],["Storia","INT"],["Indagare","INT"],["Natura","INT"],["Religione","INT"],["Addestrare animali","SAG"],["Intuizione","SAG"],["Medicina","SAG"],["Percezione","SAG"],["Sopravvivenza","SAG"],["Inganno","CAR"],["Intimidire","CAR"],["Intrattenere","CAR"],["Persuasione","CAR"]];
+const STATUS=[["Avvelenato","☠️","fx-poison","#27ae60"],["In fiamme","🔥","fx-fire","#e67e22"],["Folle","🌀","fx-mad","#8e44ad"],["Malato","🤢","fx-sick","#7d6608"],["Ferito","🩸","","#c0392b"],["Stordito","💫","","#b7950b"],["Paralizzato","⚡","","#2e86c1"],["Cieco","🙈","","#555"],["Spaventato","😱","","#6c3483"],["Affascinato","💖","","#d63384"],["Esausto","🥱","fx-sick","#666"],["Benedetto","✨","fx-blessed","#f1c40f"],["Maledetto","🌑","fx-cursed","#6c3483"],["Invisibile","👻","","#95a5a6"]];
+const PACKS={Piccolo:10,Medio:13,Grande:16};
+const mod=v=>Math.floor((v-10)/2), fmt=v=>(v>=0?"+":"")+v;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct=(a,b)=>Math.max(0,Math.min(100,b?100*a/b:0));
+
+$("login").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("pass").value)}catch(e){alert(e.message)}};
+$("register").onclick=async()=>{try{const r=await createUserWithEmailAndPassword(auth,$("email").value,$("pass").value);
+await setDoc(doc(db,"users",r.user.uid),{email:r.user.email,role:"player"})}catch(e){alert(e.message)}};
+$("logout").onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,async u=>{
+ me=u;$("auth").classList.toggle("hidden",!!u);$("app").classList.toggle("hidden",!u);$("logout").classList.toggle("hidden",!u);
+ if(!u)return;
+ const s=await getDoc(doc(db,"users",u.uid));
+ if(!s.exists())await setDoc(doc(db,"users",u.uid),{email:u.email,role:"player"});
+ onSnapshot(doc(db,"users",u.uid),d=>{myRole=d.data()?.role||"player";$("who").textContent=u.email+(myRole==="master"?" 👑":"");render()});
+ onSnapshot(collection(db,"characters"),snap=>{
+   const all=snap.docs.map(d=>({id:d.id,...d.data()}));
+   group=all.find(c=>c.id==="_group")||null;
+   chars=all.filter(c=>c.id!=="_group").sort((a,b)=>a.id.localeCompare(b.id));render();
+ });
+});
+
+function blank(name){return{type:"character",name,player:"",classe:"",razza:"",allineamento:"",background:"",eta:"",altezza:"",peso:"",color:"#3b6ea5",image:"",ownerUid:null,
+level:1,xp:0,xpNext:100,pointsPerLevel:2,attrPoints:0,hp:10,hpMax:10,armor:10,initiative:0,pm:0,mana:0,rest:100,food:100,deathOk:0,deathFail:0,extra:"",
+attrs:{FOR:10,DES:10,COS:10,INT:10,SAG:10,CAR:10},saveProf:{},skillProf:{},status:[],customStatus:[],
+medals:{bronzo:0,argento:0,oro:0},pack:"Medio",coins:{bronzo:0,argento:0,oro:0},equipment:{Testa:"",Guanti:"",Torso:"",Gambe:"",Stivali:"",Arma:""},
+skills:[{name:"Nuova abilità",level:0,levels:["","","","","",""]}],items:[]}}
+
+async function seed(){
+ const b=blank("B-52");Object.assign(b,{player:"Simone",classe:"Patrulheiro",razza:"Umano/Draconico",allineamento:"Caotico",background:"Truffatore",color:"#2e7d32",
+ hp:7,hpMax:7,armor:3,pack:"Grande",extra
