@@ -1,109 +1,242 @@
-<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8">
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RPG Campagna</title><style>
-*{box-sizing:border-box}body{font-family:Georgia,serif;background:#0d2018;color:#fff;margin:0;padding:12px}
-.card{background:linear-gradient(135deg,#0f5f4d,#7fae4c 60%,#c9d66b);border:3px solid #123;border-radius:18px;padding:16px;margin:12px auto;max-width:1200px;box-shadow:0 8px 30px #0008}
-input,textarea,select{width:100%;padding:8px;margin:3px 0 8px;border-radius:10px;border:2px solid #243;background:#f3e9c8;color:#222;font-size:16px;font-family:inherit}
-button{padding:9px 14px;border-radius:10px;border:2px solid #243;background:#6b7f3a;color:#fff;cursor:pointer;font-size:15px;font-family:inherit;font-weight:bold}
-.primary{background:#2e7d32}.hidden{display:none}.muted{color:#e8f0d0}label{font-size:12px;font-weight:bold;text-transform:uppercase}
-h1{margin:4px 0}h2{margin:14px 0 8px;text-transform:uppercase}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:100px}
-.pill{display:inline-block;background:#6b7f3a;border:2px solid #243;border-radius:20px;padding:3px 12px;margin:2px;font-weight:bold}
-.photo{width:100%;max-height:340px;object-fit:cover;border-radius:14px;border:3px solid #243}
-.head{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:14px}
-.head input{text-align:center;font-weight:bold;text-transform:uppercase;background:#7d8f45;color:#fff;border-radius:14px;margin:3px 0}
-.head .big{font-size:26px}.head .small{font-size:13px;padding:5px}
-.statbar{display:grid;grid-template-columns:1.4fr .7fr .8fr .7fr 1fr .8fr;gap:0;background:#7d8f45;border:3px solid #243;border-radius:22px;margin:14px 0;overflow:hidden}
-.statbar>div{padding:10px;border-right:2px dashed #243;text-align:center}
-.statbar>div:last-child{border:0}.statbar input{text-align:center;font-size:22px;font-weight:bold}
-.shield{font-size:34px}.bar{background:#243;border-radius:8px;height:16px;overflow:hidden;margin-top:6px}
-.bar>div{background:#e53935;height:100%}
-.main{display:grid;grid-template-columns:250px 1fr;gap:14px}
-.parch{background:#a9b86b;border:3px solid #6d4c2f;border-radius:8px;padding:12px;color:#222;box-shadow:inset 0 0 30px #6d4c2f66}
-.parch h3{text-align:center;margin:4px 0 10px;text-transform:uppercase}
-.skill{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid #0002;font-size:14px}
-.skill button{padding:2px 8px;font-size:13px}.check{cursor:pointer;font-size:17px}
-.stage{position:relative;min-height:560px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 60% 40%,#8fd14f,#0f766e 55%,#083f3a)}
-.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.noimg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;text-align:center;padding:30px}
-.attr{position:absolute;width:86px;text-align:center;transform:translate(-50%,-50%)}
-.attr .circ{width:72px;height:72px;margin:auto;border-radius:50%;background:#c98a7d;border:3px solid #5d4037;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px #0007}
-.attr .v{font-size:27px;font-weight:bold;line-height:1}.attr .n{font-size:13px;font-weight:bold}
-.attr .m{display:inline-block;background:#6b7f3a;border:2px solid #243;border-radius:12px;padding:1px 9px;font-weight:bold;margin-top:2px}
-.attr input{width:58px;text-align:center;padding:3px;margin:3px auto 0;font-size:14px}
-.vida{background:#7d8f45;border:3px solid #243;border-radius:26px;padding:16px 24px;font-size:34px;font-weight:bold;margin-top:14px}
-.upload{display:inline-block;background:#6b7f3a;border:2px solid #243;border-radius:12px;padding:9px 16px;cursor:pointer;font-weight:bold}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px;margin:10px 0}
-.slot{aspect-ratio:1;background:#e8d8d8;border:2px solid #8d6e63;border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;color:#333;padding:3px;overflow:hidden}
-.slot.full{background:#c8e6c9}.slot.over{background:#ffcdd2}
-.ds{display:inline-block;width:24px;height:24px;border:2px solid #243;border-radius:5px;background:#f3e9c8;cursor:pointer;margin:2px;vertical-align:middle}
-.ds.onS{background:#43a047}.ds.onF{background:#e53935}
+<title>Campagna RPG</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(160deg,#083f3a,#0f766e 55%,#7fae4c);color:#fff;min-height:100vh}
+.wrap{max-width:1100px;margin:auto;padding:14px}
+.card{background:#ffffff22;border:2px solid #243;border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 30px #0008;backdrop-filter:blur(3px)}
+.card.hot{box-shadow:0 0 28px #ff5722,0 8px 30px #0008;border-color:#ff9800}
+h1{margin:4px 0}h2{margin:14px 0 8px}
+input,textarea,select{width:100%;padding:9px;border-radius:10px;border:2px solid #243;margin:3px 0 8px;font-size:16px}
+button,.upload{background:#ffd54f;color:#123;border:2px solid #123;border-radius:12px;padding:9px 14px;font-weight:bold;cursor:pointer;font-size:15px;display:inline-block}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.photo{width:100%;height:260px;object-fit:cover;border-radius:14px}
+.pill{display:inline-block;background:#0006;border-radius:20px;padding:4px 10px;margin:3px 2px;font-size:14px}
+.bar{height:18px;background:#0007;border-radius:12px;overflow:hidden;border:2px solid #123}
+.bar>div{height:100%;background:linear-gradient(90deg,#e53935,#ffd54f,#7fd14f)}
+.muted{opacity:.85}.topbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stage{position:relative;border-radius:16px;overflow:hidden;border:3px solid #243;background:#0005}
+.stage img{width:100%;max-height:520px;object-fit:contain;display:block}
+.noimg{padding:70px 10px;text-align:center;font-size:20px}
 .stars{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:3}
 .star{background:#000a;border:2px solid #fff9;border-radius:20px;padding:3px 6px 3px 10px;display:flex;align-items:center;gap:4px;font-weight:bold;font-size:19px}
 .star input{width:50px;padding:2px;margin:0;text-align:center;font-weight:bold}
 .badgeStatus{position:absolute;top:56px;right:12px;font-size:36px;z-index:3;text-shadow:0 2px 8px #000}
-.card.hot{box-shadow:0 0 28px #ff5722,0 8px 30px #0008;border-color:#ff9800}
-#dice{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:99}
-.dicebox{background:linear-gradient(135deg,#0f5f4d,#7fae4c);border:3px solid #123;border-radius:20px;padding:26px 40px;text-align:center;font-size:20px;box-shadow:0 10px 40px #000}
-.dnum{font-size:76px;font-weight:bold;animation:shake .09s infinite}
-@keyframes shake{0%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(4deg) scale(1.08)}100%{transform:rotate(-4deg) scale(1)}}
+.attrs{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;text-align:center}
+.attr{width:86px;height:86px;border-radius:50%;font-size:15px;margin:auto}
+.attr b{display:block;font-size:24px}
+.skills{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+.skill{display:flex;align-items:center;gap:8px;background:#0003;border-radius:10px;padding:5px 9px}
+.skill button{padding:3px 9px}
+.statusbtn{margin:3px;background:#ffffff33;color:#fff}
+.statusbtn.on{background:#ffd54f;color:#123}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.slot{border:2px dashed #fff8;border-radius:12px;padding:12px 6px;text-align:center;min-height:52px}
+.slot.full{background:#2e7d32;border-style:solid;font-weight:bold}
+.savebox{width:42px;height:42px;font-size:20px;margin:3px;background:#ffffff33;color:#fff}
+.savebox.ok{background:#2e7d32}.savebox.ko{background:#c62828}
 .mesa{display:grid;grid-template-columns:2fr 1fr;gap:14px}
 .tablebox{position:relative;aspect-ratio:1;border:3px solid #243;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#8fd14f,#0f766e 60%,#083f3a)}
 .tablebox img{width:100%;height:100%;object-fit:contain}
 .initrow{display:flex;align-items:center;gap:8px;background:#0003;border:2px solid #243;border-radius:12px;padding:7px 10px;margin:6px 0}
 .initrow.turn{border-color:#ffd54f;box-shadow:0 0 14px #ffd54f}
 .initnum{font-size:24px;font-weight:bold;min-width:38px;text-align:center}
-@media(max-width:760px){.mesa{grid-template-columns:1fr}}
-  @media(max-width:760px){.head{grid-template-columns:1fr}.main{grid-template-columns:1fr}.statbar{grid-template-columns:1fr 1fr 1fr}.stage{min-height:460px}}
-</style></head><body>
-<div id="auth" class="card" style="max-width:520px"><h1>⚔️ RPG Campagna</h1>
-<label>Email</label><input id="email" type="email">
-<label>Password</label><input id="pass" type="password">
-<div class="row"><div><button id="login" class="primary" style="width:100%">Accedi</button></div>
-<div><button id="register" style="width:100%">Registrati</button></div></div></div>
-<button id="logout" class="hidden">Esci</button>
-<div id="app" class="hidden"></div>
-<script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot,addDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+#dice{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:99}
+.dicebox{background:linear-gradient(135deg,#0f5f4d,#7fae4c);border:3px solid #123;border-radius:20px;padding:26px 40px;text-align:center;font-size:20px;box-shadow:0 10px 40px #000}
+.dnum{font-size:76px;font-weight:bold;animation:shake .09s infinite}
+@keyframes shake{0%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(4deg) scale(1.08)}100%{transform:rotate(-4deg) scale(1)}}
+@media(max-width:760px){.mesa{grid-template-columns:1fr}.attrs{grid-template-columns:repeat(3,1fr)}.skills{grid-template-columns:1fr}.row{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">Caricamento...</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ===== COLE AQUI O SEU firebaseConfig DO CODIGO VELHO =====
 const firebaseConfig={apiKey:"AIzaSyDD9h0nk5gToMEkhuFx3S253PxxurUCNg8",authDomain:"rpg---campanha.firebaseapp.com",projectId:"rpg---campanha",storageBucket:"rpg---campanha.firebasestorage.app",messagingSenderId:"484161793364",appId:"1:484161793364:web:968c94461be705bdc56cc1"};
-const fb=initializeApp(firebaseConfig),auth=getAuth(fb),db=getFirestore(fb);
-let me=null,myRole="player",chars=[],openId=null;
+const MASTER_EMAIL="leonardochiofalo@gmail.com";
+
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),db=firebase.firestore();
+let me=null,myRole="player",chars=[],openId=null,unsub=null;
 const $=id=>document.getElementById(id);
-const ATTRS=["FOR","DES","COS","INT","SAG","CAR"];
-const FULL={FOR:"Forza",DES:"Destrezza",COS:"Costituzione",INT:"Intelligenza",SAG:"Saggezza",CAR:"Carisma"};
-const POS={FOR:[16,58],DES:[30,36],COS:[47,24],INT:[63,24],SAG:[79,36],CAR:[91,58]};
-const SKILLS=[["Atletica","FOR"],["Acrobazia","DES"],["Furtività","DES"],["Rapidità di mano","DES"],["Arcano","INT"],["Storia","INT"],["Indagare","INT"],["Natura","INT"],["Religione","INT"],["Addestrare animali","SAG"],["Intuizione","SAG"],["Medicina","SAG"],["Percezione","SAG"],["Sopravvivenza","SAG"],["Inganno","CAR"],["Intimidire","CAR"],["Intrattenere","CAR"],["Persuasione","CAR"]];
-const STATUS=[["Avvelenato","☠️"],["In fiamme","🔥"],["Folle","🌀"],["Malato","🤢"],["Ferito","🩸"],["Stordito","💫"],["Paralizzato","⚡"],["Cieco","🙈"],["Spaventato","😱"],["Affascinato","💖"],["Esausto","🥱"],["Benedetto","✨"],["Maledetto","🌑"],["Invisibile","👻"]];
-const PACKS={Piccolo:10,Medio:13,Grande:16};
-const esc=s=>String(s??"").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-const modN=v=>Math.floor(((v||10)-10)/2),fmt=v=>(v>=0?"+":"")+v;
-const icon=s=>(STATUS.find(x=>x[0]===s)||["",""])[1];
-$("login").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value)}catch(e){alert(e.message)}};
-$("register").onclick=async()=>{try{const r=await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value);await setDoc(doc(db,"users",r.user.uid),{email:r.user.email,role:"player"})}catch(e){alert(e.message)}};
-$("logout").onclick=()=>signOut(auth);
-onAuthStateChanged(auth,async u=>{
-me=u;$("auth").classList.toggle("hidden",!!u);$("app").classList.toggle("hidden",!u);$("logout").classList.toggle("hidden",!u);
-if(!u)return;
-try{const s=await getDoc(doc(db,"users",u.uid));myRole=s.exists()?s.data().role:"player"}catch(e){alert(e.message)}
-onSnapshot(collection(db,"characters"),snap=>{chars=snap.docs.map(d=>({id:d.id,...d.data()}));render()},e=>alert(e.message));
-});
-async function save(id,p){try{await updateDoc(doc(db,"characters",id),p)}catch(e){alert(e.message)}}
-const find=id=>chars.find(x=>x.id===id);
-window.num=(id,f,v)=>save(id,{[f]:Number(v)||0});
-window.txt=(id,f,v)=>save(id,{[f]:v});
-window.attr=(id,a,v)=>save(id,{attrs:{...find(id).attrs,[a]:Number(v)||10}});
-window.tog=(id,s)=>{let a=[...(find(id).status||[])];a=a.includes(s)?a.filter(x=>x!==s):[...a,s];save(id,{status:a})};
-window.prof=(id,s)=>{let a=[...(find(id).prof||[])];a=a.includes(s)?a.filter(x=>x!==s):[...a,s];save(id,{prof:a})};
-window.sprof=(id,s)=>{let a=[...(find(id).saveProf||[])];a=a.includes(s)?a.filter(x=>x!==s):[...a,s];save(id,{saveProf:a})};
-window.hp=(id,d)=>{const c=find(id);save(id,{hp:Math.max(0,Math.min(c.hpMax||0,(c.hp||0)+d))})};
-window.ds=(id,k,n)=>{const c=find(id);save(id,{[k]:(c[k]||0)===n?n-1:n})};
-window.openC=id=>{openId=id;render()};
-window.closeC=()=>{openId=null;render()};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>(n>=0?"+":"")+n;
+const modN=v=>Math.floor(((Number(v)||10)-10)/2);
+const find=id=>chars.find(c=>c.id===id);
+const canEdit=c=>myRole==="master"||(c&&c.owner===me.uid);
+const save=(id,data)=>db.collection("chars").doc(id).update(data).catch(e=>alert(e.message));
+window.txt=(id,k,v)=>save(id,{[k]:v});
+window.num=(id,k,v)=>save(id,{[k]:Number(v)||0});
 window.coin=(id,k,v)=>{const c=find(id);save(id,{coins:{bronzo:0,argento:0,oro:0,...c.coins,[k]:Number(v)||0}})};
 window.star=(id,k,v)=>{const c=find(id);save(id,{stars:{bronzo:0,argento:0,oro:0,...c.stars,[k]:Number(v)||0}})};
-  window.addCharCombat=gid=>{const g=find(gid),c=find($("combatSel").value);if(!c)return;
+
+const ATTRS=["FOR","DES","COS","INT","SAG","CAR"];
+const SKILLS=[["Acrobazia","DES"],["Addestrare animali","SAG"],["Arcano","INT"],["Atletica","FOR"],["Furtività","DES"],["Indagare","INT"],["Inganno","CAR"],["Intimidire","CAR"],["Intuizione","SAG"],["Medicina","SAG"],["Natura","INT"],["Percezione","SAG"],["Persuasione","CAR"],["Rapidità di mano","DES"],["Religione","INT"],["Sopravvivenza","SAG"],["Storia","INT"],["Prestazione","CAR"]];
+const STATUSES=[["In fiamme","🔥"],["Avvelenato","☠️"],["Congelato","❄️"],["Stordito","💫"],["Spaventato","😱"],["Benedetto","✨"],["Maledetto","🌑"],["Invisibile","👻"],["Paralizzato","🧊"],["Addormentato","💤"]];
+const icon=s=>(STATUSES.find(x=>x[0]===s)||[])[1]||"•";
+
+window.login=()=>auth.signInWithEmailAndPassword($("email").value,$("pass").value).catch(e=>alert(e.message));
+window.register=()=>auth.createUserWithEmailAndPassword($("email").value,$("pass").value).catch(e=>alert(e.message));
+window.logout=()=>auth.signOut();
+window.openC=id=>{openId=id;render()};
+window.back=()=>{openId=null;render()};
+
+auth.onAuthStateChanged(u=>{me=u;
+if(unsub){unsub();unsub=null}
+if(!u){chars=[];openId=null;render();return}
+myRole=(u.email===MASTER_EMAIL)?"master":"player";
+unsub=db.collection("chars").onSnapshot(s=>{chars=s.docs.map(d=>({id:d.id,...d.data()}));
+if(myRole==="master"&&!chars.find(c=>c.type==="group"))
+db.collection("chars").doc("_group").set({type:"group",name:"Gruppo",notes:"",table:"",photo:"",combat:[],turn:0},{merge:true});
+render()},e=>alert(e.message))});
+
+function render(){const app=$("app");
+if(!me){app.innerHTML=`<div class="card"><h1>⚔️ Campagna RPG</h1>
+<label>Email</label><input id="email" type="email">
+<label>Password</label><input id="pass" type="password">
+<div class="row"><div><button onclick="login()">Entra</button></div>
+<div><button onclick="register()">Registrati</button></div></div></div>`;return}
+let h=`<div class="topbar"><span class="pill">👤 ${esc(me.email)} · <b>${myRole}</b></span>
+<button onclick="navigator.clipboard.writeText('${me.uid}');alert('UID copiato!')">📋 Copia UID</button>
+<button onclick="logout()">Esci</button></div>`;
+const c=openId?find(openId):null;
+app.innerHTML=h+(c?detail(c):home())}
+
+function home(){const g=chars.find(c=>c.type==="group");
+const list=chars.filter(c=>c.type!=="group").sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+let h=groupCard(g);
+if(myRole==="master")h+=<button onclick="newSheet()">➕ Nuova scheda</button>;
+h+=<div class="grid">;
+for(const c of list){const pct=c.hpMax?Math.max(0,Math.min(100,100*c.hp/c.hpMax)):0;
+const st=(c.status||[]).map(icon).join(" ");
+const items=(c.items||"").split("\n").filter(x=>x.trim()).length;
+h+=`<div class="card ${st?"hot":""}" onclick="openC('${c.id}')" style="cursor:pointer"><h1>${esc(c.name)}</h1>
+<div style="position:relative">${c.photo?<img class="photo" src="${c.photo}">:""}${st?<div class="badgeStatus">${st}</div>:""}</div>
+<p>${esc(c.class||c.classe||"")} · ${esc(c.align||c.allineamento||"")}</p>
+<div class="bar"><div style="width:${pct}%"></div></div>
+<p>❤️ ${c.hp??0}/${c.hpMax??0} · 🛡️ CA ${c.ca??10} · ⚡ Init ${fmt(c.init===""||c.init==null?modN(c.attrs?.DES||10):Number(c.init))}</p>
+<span class="pill">🎒 ${items}/${parseInt(c.pack)||10}</span>
+<span class="pill"><span style="color:#e08a4c">●</span><span style="color:#e0e0e0">●</span><span style="color:#ffd54f">●</span> ${c.coins?.bronzo||0} · ${c.coins?.argento||0} · ${c.coins?.oro||0}</span>
+<span class="pill"><span style="color:#e08a4c">★</span>${c.stars?.bronzo||0} <span style="color:#e0e0e0">★</span>${c.stars?.argento||0} <span style="color:#ffd54f">★</span>${c.stars?.oro||0}</span>
+${(c.status||[]).map(s=><span class="pill">${icon(s)} ${esc(s)}</span>).join("")}
+</div>`}
+return h+"</div>"}
+</script>
+<script>
+window.newSheet=async()=>{const name=prompt("Nome del personaggio:");if(!name)return;
+const ref=await db.collection("chars").add({type:"char",name,class:"",align:"",bg:"",birth:"",age:"",height:"",weight:"",
+photo:"",owner:"",hp:10,hpMax:10,ca:10,init:"",level:1,pack:10,items:"",notes:"",
+attrs:{FOR:10,DES:10,COS:10,INT:10,SAG:10,CAR:10},status:[],prof:[],
+coins:{bronzo:0,argento:0,oro:0},stars:{bronzo:0,argento:0,oro:0},
+saves:{ok:[false,false,false],ko:[false,false,false]}});
+openId=ref.id};
+window.delSheet=id=>{if(confirm("Eliminare questa scheda?")){openId=null;db.collection("chars").doc(id).delete()}};
+window.hpChange=(id,d)=>{const c=find(id);save(id,{hp:Math.max(0,Math.min(c.hpMax||999,(c.hp||0)+d))})};
+window.attr=(id,k,v)=>{const c=find(id);save(id,{attrs:{...c.attrs,[k]:Number(v)||10}})};
+window.toggleStatus=(id,s)=>{const c=find(id),cur=c.status||[];
+save(id,{status:cur.includes(s)?cur.filter(x=>x!==s):[...cur,s]})};
+window.toggleProf=(id,s)=>{const c=find(id),cur=c.prof||[];
+save(id,{prof:cur.includes(s)?cur.filter(x=>x!==s):[...cur,s]})};
+window.toggleSave=(id,k,i)=>{const c=find(id);
+const sv={ok:[false,false,false],ko:[false,false,false],...c.saves};
+sv[k]=sv[k].map((v,j)=>j===i?!v:v);save(id,{saves:sv})};
+
+window.roll=(name,bonus)=>{const d=document.createElement("div");d.id="dice";
+d.innerHTML=<div class="dicebox"><div>${esc(name)}</div><div class="dnum">🎲</div><div class="dres">...</div></div>;
+document.body.appendChild(d);let n=0;
+const t=setInterval(()=>{d.querySelector(".dnum").textContent=1+Math.floor(Math.random()*20);
+if(++n>18){clearInterval(t);const r=1+Math.floor(Math.random()*20);
+d.querySelector(".dnum").textContent=r;d.querySelector(".dnum").style.animation="none";
+d.querySelector(".dres").innerHTML="🎲 "+r+" "+fmt(bonus)+" = <b>"+(r+bonus)+"</b>"+(r===20?"<br>🌟 CRITICO!":r===1?"<br>💀 Fallimento critico!":"")+"<br><small>tocca per chiudere</small>";
+d.onclick=()=>d.remove()}},70)};
+
+function detail(c){const ed=canEdit(c),dis=ed?"":"disabled";
+const items=(c.items||"").split("\n").filter(x=>x.trim());
+const cap=parseInt(c.pack)||10;
+let slots="";for(let i=0;i<cap;i++)slots+=<div class="slot ${items[i]?"full":""}">${items[i]?esc(items[i]):"vuoto"}</div>;
+const sv={ok:[false,false,false],ko:[false,false,false],...c.saves};
+let h=`<button onclick="back()">⬅️ Indietro</button>
+<div class="card"><h1>${esc(c.name)}</h1>
+<div class="stage">${c.photo?<img src="${c.photo}">:<div class="noimg">📷<br>Nessuna foto</div>}
+<div class="stars">
+<span class="star"><span style="color:#e08a4c">★</span><input type="number" value="${c.stars?.bronzo||0}" ${dis} onchange="star('${c.id}','bronzo',this.value)"></span>
+<span class="star"><span style="color:#e0e0e0">★</span><input type="number" value="${c.stars?.argento||0}" ${dis} onchange="star('${c.id}','argento',this.value)"></span>
+<span class="star"><span style="color:#ffd54f">★</span><input type="number" value="${c.stars?.oro||0}" ${dis} onchange="star('${c.id}','oro',this.value)"></span></div>
+${(c.status||[]).length?<div class="badgeStatus">${c.status.map(icon).join(" ")}</div>:""}</div>
+${ed?`<div style="margin-top:10px"><label class="upload">📷 Cambia foto
+<input type="file" accept="image/*" style="display:none" onchange="photo('${c.id}',this)"></label></div>`:""}
+<div class="row">
+<div><label>Nome</label><input value="${esc(c.name)}" ${dis} onchange="txt('${c.id}','name',this.value)"></div>
+<div><label>Classe</label><input value="${esc(c.class||c.classe||"")}" ${dis} onchange="txt('${c.id}','class',this.value)"></div>
+<div><label>Allineamento</label><input value="${esc(c.align||c.allineamento||"")}" ${dis} onchange="txt('${c.id}','align',this.value)"></div>
+<div><label>Background</label><input value="${esc(c.bg||c.background||"")}" ${dis} onchange="txt('${c.id}','bg',this.value)"></div></div>
+<div class="row">
+<div><label>Nascita</label><input value="${esc(c.birth||c.nascita||"")}" ${dis} onchange="txt('${c.id}','birth',this.value)"></div>
+<div><label>Età</label><input value="${esc(c.age||c.eta||"")}" ${dis} onchange="txt('${c.id}','age',this.value)"></div>
+<div><label>Altezza</label><input value="${esc(c.height||c.altezza||"")}" ${dis} onchange="txt('${c.id}','height',this.value)"></div>
+<div><label>Peso</label><input value="${esc(c.weight||c.peso||"")}" ${dis} onchange="txt('${c.id}','weight',this.value)"></div>
+<div><label>Livello</label><input type="number" value="${c.level||1}" ${dis} onchange="num('${c.id}','level',this.value)"></div></div>
+
+<h2>❤️ Vita</h2>
+<div class="bar"><div style="width:${c.hpMax?Math.max(0,Math.min(100,100*c.hp/c.hpMax)):0}%"></div></div>
+<p style="font-size:22px"><b>VIDA ATUAL: ${c.hp??0}</b> / ${c.hpMax??0}</p>
+<div class="row">
+<div><button ${dis} onclick="hpChange('${c.id}',-5)">−5</button>
+<button ${dis} onclick="hpChange('${c.id}',-1)">−1</button>
+<button ${dis} onclick="hpChange('${c.id}',1)">+1</button>
+<button ${dis} onclick="hpChange('${c.id}',5)">+5</button></div>
+<div><label>HP massimo</label><input type="number" value="${c.hpMax||10}" ${dis} onchange="num('${c.id}','hpMax',this.value)"></div>
+<div><label>🛡️ CA</label><input type="number" value="${c.ca||10}" ${dis} onchange="num('${c.id}','ca',this.value)"></div>
+<div><label>⚡ Iniziativa (vuoto = DES)</label><input type="number" value="${c.init??""}" ${dis} onchange="txt('${c.id}','init',this.value)"></div></div>
+
+<h2>Monete</h2><div class="row">
+<div><label><span style="color:#e08a4c">●</span> Bronzo</label><input type="number" value="${c.coins?.bronzo||0}" ${dis} onchange="coin('${c.id}','bronzo',this.value)"></div>
+<div><label><span style="color:#e0e0e0">●</span> Argento</label><input type="number" value="${c.coins?.argento||0}" ${dis} onchange="coin('${c.id}','argento',this.value)"></div>
+<div><label><span style="color:#ffd54f">●</span> Oro</label><input type="number" value="${c.coins?.oro||0}" ${dis} onchange="coin('${c.id}','oro',this.value)"></div></div>
+
+<h2>Attributi</h2><div class="attrs">
+${ATTRS.map(k=>{const v=c.attrs?.[k]||10;return `<div>
+<button class="attr" onclick="roll('${k}',${modN(v)})">${k}<b>${fmt(modN(v))}</b></button>
+<input type="number" value="${v}" ${dis} onchange="attr('${c.id}','${k}',this.value)"></div>`}).join("")}
+</div>
+
+<h2>Stati</h2>
+${STATUSES.map(([s,i])=><button class="statusbtn ${(c.status||[]).includes(s)?"on":""}" ${dis} onclick="toggleStatus('${c.id}','${s}')">${i} ${s}</button>).join("")}
+
+<h2>💀 Tiri salvezza</h2>
+<div>Successi: ${sv.ok.map((v,i)=><button class="savebox ${v?"ok":""}" ${dis} onclick="toggleSave('${c.id}','ok',${i})">${v?"✓":""}</button>).join("")}</div>
+<div>Fallimenti: ${sv.ko.map((v,i)=><button class="savebox ${v?"ko":""}" ${dis} onclick="toggleSave('${c.id}','ko',${i})">${v?"✕":""}</button>).join("")}</div>
+
+<h2>Abilità</h2><div class="skills">
+${SKILLS.map(([s,a])=>{const p=(c.prof||[]).includes(s),b=modN(c.attrs?.[a]||10)+(p?2:0);
+return `<div class="skill"><button ${dis} onclick="toggleProf('${c.id}','${s}')">${p?"☑️":"⬜"}</button>
+<span style="flex:1">${s} <small>(${a})</small></span>
+<button onclick="roll('${s}',${b})">🎲 ${fmt(b)}</button></div>`}).join("")}
+</div>
+
+<h2>🎒 Inventario</h2>
+<label>Capacità zaino</label><input type="number" value="${cap}" ${dis} onchange="num('${c.id}','pack',this.value)">
+<label>Oggetti (uno per riga)</label>
+<textarea rows="5" ${dis} onchange="txt('${c.id}','items',this.value)">${esc(c.items)}</textarea>
+<div class="slots">${slots}</div>
+
+<label>Note</label><textarea rows="3" ${dis} onchange="txt('${c.id}','notes',this.value)">${esc(c.notes)}</textarea>
+<label>👑 Master (UID del player proprietario)</label>
+<input value="${esc(c.owner||"")}" ${myRole==="master"?"":"disabled"} onchange="txt('${c.id}','owner',this.value)">
+${myRole==="master"?<button onclick="delSheet('${c.id}')">🗑️ Elimina scheda</button>:""}
+</div>`;
+return h}
+</script>
+<script>
+window.addCharCombat=gid=>{const g=find(gid),c=find($("combatSel").value);if(!c)return;
 if((g.combat||[]).some(x=>x.charId===c.id))return alert("Già in combattimento");
 const bonus=c.init===""||c.init==null?modN(c.attrs?.DES||10):Number(c.init);
 save(gid,{combat:[...(g.combat||[]),{type:"char",charId:c.id,name:c.name,bonus,init:null}]})};
@@ -115,33 +248,15 @@ window.resetInit=gid=>{const g=find(gid);save(gid,{turn:0,combat:(g.combat||[]).
 window.nextTurn=gid=>{const g=find(gid),n=(g.combat||[]).length;if(n)save(gid,{turn:((g.turn||0)+1)%n})};
 window.rollInit=(gid,i)=>{const g=find(gid),x=g.combat[i];
 const d=document.createElement("div");d.id="dice";
-d.innerHTML=`<div class="dicebox"><div>Iniziativa · ${esc(x.name)}</div><div class="dnum">🎲</div><div class="dres">...</div></div>`;
+d.innerHTML=<div class="dicebox"><div>Iniziativa · ${esc(x.name)}</div><div class="dnum">🎲</div><div class="dres">...</div></div>;
 document.body.appendChild(d);let n=0;
 const t=setInterval(()=>{d.querySelector(".dnum").textContent=1+Math.floor(Math.random()*20);
 if(++n>18){clearInterval(t);const r=1+Math.floor(Math.random()*20),tot=r+x.bonus;
 d.querySelector(".dnum").textContent=r;d.querySelector(".dnum").style.animation="none";
 d.querySelector(".dres").innerHTML="🎲 "+r+" "+fmt(x.bonus)+" = <b>"+tot+"</b><br><small>tocca per chiudere</small>";
-const combat=g.combat.map((y,j)=>j===i?{...y,init:tot}:y);save(gid,{combat});
+save(gid,{combat:g.combat.map((y,j)=>j===i?{...y,init:tot}:y)});
 d.onclick=()=>d.remove()}},70)};
-window.roll=(name,bonus)=>{const d=document.createElement("div");d.id="dice";
-d.innerHTML=`<div class="dicebox"><div>${name}</div><div class="dnum">🎲</div><div class="dres">...</div></div>`;
-document.body.appendChild(d);let n=0;
-const t=setInterval(()=>{d.querySelector(".dnum").textContent=1+Math.floor(Math.random()*20);
-if(++n>18){clearInterval(t);const r=1+Math.floor(Math.random()*20);
-d.querySelector(".dnum").textContent=r;d.querySelector(".dnum").style.animation="none";
-d.querySelector(".dres").innerHTML="🎲 "+r+" "+fmt(bonus)+" = <b>"+(r+bonus)+"</b>"+(r===20?"<br>🌟 CRITICO!":r===1?"<br>💀 Fallimento critico!":"")+"<br><small>tocca per chiudere</small>";
-d.onclick=()=>d.remove()}},70)};
-window.photo=(id,input)=>{const f=input.files[0];if(!f)return;const img=new Image();
-img.onload=()=>{const cv=document.createElement("canvas"),s=Math.min(1,700/img.width);
-cv.width=img.width*s;cv.height=img.height*s;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
-save(id,{photo:cv.toDataURL("image/jpeg",.82)})};img.src=URL.createObjectURL(f)};
-window.del=async id=>{if(confirm("Eliminare questa scheda per sempre?")){openId=null;await deleteDoc(doc(db,"characters",id))}};
-const base=n=>({name:n,player:"",classe:"",race:"",align:"",background:"",birth:"",height:"",weight:"",level:1,owner:"",hp:10,hpMax:10,armor:10,init:"",pm:0,mana:0,dsS:0,dsF:0,pack:"Medio",extra:0,attrs:{FOR:10,DES:10,COS:10,INT:10,SAG:10,CAR:10},status:[],prof:[],saveProf:[],abilities:"",inventory:"",notes:"",photo:""});
-window.seed=async()=>{const b=base("B-52");
-await setDoc(doc(db,"characters","b52"),{...b,player:"Simone",classe:"Patrulheiro",race:"Umano/Draconico",align:"Caotico",background:"Truffatore",birth:"1/1/2000 · 26 anni",height:"1,8 metri",weight:"85 kg",hp:7,hpMax:7,armor:3,pack:"Grande",attrs:{FOR:20,DES:18,COS:21,INT:15,SAG:10,CAR:13}});
-await setDoc(doc(db,"characters","_group"),{type:"group",coins:{bronzo:0,argento:0,oro:0},notes:""});
-alert("Schede create!")};
-window.newC=async()=>{const n=prompt("Nome del personaggio:");if(n)await addDoc(collection(db,"characters"),base(n))};
+
 function groupCard(g){if(!g)return"";const master=myRole==="master",dis=master?"":"disabled";
 const combat=(g.combat||[]).map((x,i)=>({...x,i})).sort((a,b)=>(b.init??-999)-(a.init??-999));
 let rows=combat.map((x,pos)=>{const ch=x.charId?find(x.charId):null;
@@ -150,22 +265,22 @@ return `<div class="initrow ${pos===(g.turn||0)&&x.init!=null?"turn":""}">
 <div class="initnum">${x.init??"—"}</div>
 <div style="flex:1"><b>${x.type==="monster"?"👹":"⚔️"} ${esc(x.name)}</b><br><small>${fmt(x.bonus)} iniziativa</small></div>
 <button ${canRoll?"":"disabled"} onclick="rollInit('${g.id}',${x.i})">🎲</button>
-${master?`<button onclick="delCombat('${g.id}',${x.i})">✕</button>`:""}</div>`}).join("");
-if(!combat.length)rows=`<p class="muted">Nessun combattimento in corso.</p>`;
+${master?<button onclick="delCombat('${g.id}',${x.i})">✕</button>:""}</div>`}).join("");
+if(!combat.length)rows=<p class="muted">Nessun combattimento in corso.</p>;
 let controls="";
 if(master){const list=chars.filter(c=>c.type!=="group");
 controls=`<label>Aggiungi personaggio</label><div class="row">
-<div><select id="combatSel">${list.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div>
+<div><select id="combatSel">${list.map(c=><option value="${c.id}">${esc(c.name)}</option>).join("")}</select></div>
 <div><button onclick="addCharCombat('${g.id}')">➕</button></div></div>
 <label>Aggiungi mostro</label><div class="row">
 <div><input id="monName" placeholder="Nome del mostro"></div>
-<div><input id="monBonus" type="number" value="0" placeholder="Bonus"></div>
+<div><input id="monBonus" type="number" value="0"></div>
 <div><button onclick="addMonster('${g.id}')">➕</button></div></div>
 <div class="row"><div><button onclick="nextTurn('${g.id}')">▶️ Prossimo turno</button></div>
 <div><button onclick="resetInit('${g.id}')">🔄 Nuovo round</button></div>
 <div><button onclick="clearCombat('${g.id}')">🏁 Fine</button></div></div>`}
 return `<div class="card"><h2>🪑 Mesa</h2><div class="mesa"><div>
-<div class="tablebox">${g.photo?`<img src="${g.photo}">`:`<div class="noimg">🪑<br>La mesa è vuota</div>`}</div>
+<div class="tablebox">${g.photo?<img src="${g.photo}">:<div class="noimg">🪑<br>La mesa è vuota</div>}</div>
 ${master?`<div style="margin-top:10px"><label class="upload">📷 Immagine della mesa
 <input type="file" accept="image/*" style="display:none" onchange="photo('${g.id}',this)"></label>
 <button onclick="txt('${g.id}','photo','')">🗑️ Togli immagine</button></div>`:""}
@@ -173,98 +288,17 @@ ${master?`<div style="margin-top:10px"><label class="upload">📷 Immagine della
 <textarea rows="3" ${dis} onchange="txt('${g.id}','table',this.value)" placeholder="Oggetti, mappa, indizi...">${esc(g.table)}</textarea>
 </div><div><h2>⚡ Iniziativa</h2>${rows}${controls}</div></div>
 <label>Note del gruppo</label><textarea rows="3" ${dis} onchange="txt('${g.id}','notes',this.value)">${esc(g.notes)}</textarea></div>`}
-function render(){if(!me)return;
-const list=chars.filter(c=>c.type!=="group"),g=chars.find(c=>c.type==="group");
-if(openId){const c=find(openId);if(c){$("app").innerHTML=detail(c,g);return}openId=null}
-let h=`<div class="card"><h1>⚔️ RPG Campagna</h1><p class="muted">${esc(me.email)} · ruolo: <b>${myRole}</b></p>`;
-if(myRole==="master"){if(!list.length)h+=`<button class="primary" onclick="seed()">✨ Crea le schede iniziali</button> `;
-h+=`<button onclick="newC()">➕ Nuova scheda</button>`}
-h+="</div>";
-if(!list.length)h+=`<div class="card">Nessuna scheda ancora.</div>`;
-for(const c of list){const pct=c.hpMax?Math.max(0,Math.min(100,100*c.hp/c.hpMax)):0;
-const st=(c.status||[]).map(icon).join(" ");
-h+=`<div class="card ${st?"hot":""}" onclick="openC('${c.id}')" style="cursor:pointer"><h1>${esc(c.name)}</h1>
-<div style="position:relative">${c.photo?`<img class="photo" src="${c.photo}">`:""}${st?`<div class="badgeStatus">${st}</div>`:""}</div>
-<div class="muted"><b>${esc(c.classe)}</b> · ${esc(c.race)} · Livello ${c.level}${c.player?" · "+esc(c.player):""}</div>
-<div class="bar"><div style="width:${pct}%"></div></div>
-<span class="pill">❤️ PV ${c.hp}/${c.hpMax}</span><span class="pill">🛡️ Armor ${c.armor}</span><span class="pill">🎒 ${esc(c.pack)}
-</span><span class="pill"><span style="color:#e08a4c">●</span><span style="color:#e0e0e0">●</span><span style="color:#ffd54f">●</span> ${c.coins?.bronzo||0} · ${c.coins?.argento||0} · ${c.coins?.oro||0}</span><span class="pill"><span style="color:#e08a4c">★</span>${c.stars?.bronzo||0} <span style="color:#e0e0e0">★</span>${c.stars?.argento||0} <span style="color:#ffd54f">★</span>${c.stars?.oro||0}</span>
-${(c.status||[]).map(s=>`<span class="pill">${icon(s)} ${s}</span>`).join("")}</div>`}
-$("app").innerHTML=h+groupCard(g)}
-function detail(c,g){const can=myRole==="master"||c.owner===me.uid,dis=can?"":"disabled";
-const pct=c.hpMax?Math.max(0,Math.min(100,100*c.hp/c.hpMax)):0;
-const slots=(PACKS[c.pack]||13)+(c.extra||0);
-const items=String(c.inventory||"").split("\n").filter(x=>x.trim());
-const init=c.init===""||c.init==null?modN(c.attrs?.DES||10):c.init;
-let h=`<button onclick="closeC()">← Indietro</button><div class="card">
-<div class="head">
-<div><input class="big" value="${esc(c.name)}" ${dis} onchange="txt('${c.id}','name',this.value)" placeholder="NOME">
-<input value="${esc(c.classe)}" ${dis} onchange="txt('${c.id}','classe',this.value)" placeholder="CLASSE">
-<input class="small" value="${esc(c.race)}" ${dis} onchange="txt('${c.id}','race',this.value)" placeholder="RAZZA"></div>
-<div><input class="big" value="${esc(c.player)}" ${dis} onchange="txt('${c.id}','player',this.value)" placeholder="GIOCATORE">
-<input class="small" value="${esc(c.align)}" ${dis} onchange="txt('${c.id}','align',this.value)" placeholder="ALLINEAMENTO">
-<input value="${esc(c.background)}" ${dis} onchange="txt('${c.id}','background',this.value)" placeholder="BACKGROUND"></div>
-<div><input class="small" value="${esc(c.birth)}" ${dis} onchange="txt('${c.id}','birth',this.value)" placeholder="NASCITA · ETÀ">
-<input class="small" value="${esc(c.height)}" ${dis} onchange="txt('${c.id}','height',this.value)" placeholder="ALTEZZA">
-<input class="small" value="${esc(c.weight)}" ${dis} onchange="txt('${c.id}','weight',this.value)" placeholder="PESO"></div></div>
-<div class="statbar">
-<div><label>PV ❤️</label><div class="row"><div><input type="number" value="${c.hp}" ${dis} onchange="num('${c.id}','hp',this.value)"></div>
-<div><label>PV totale</label><input type="number" value="${c.hpMax}" ${dis} onchange="num('${c.id}','hpMax',this.value)"></div></div>
-<div class="bar"><div style="width:${pct}%"></div></div>
-<button ${dis} onclick="hp('${c.id}',-1)">−1</button> <button ${dis} onclick="hp('${c.id}',1)">+1</button></div>
-<div><label>Armor</label><div class="shield">🛡️</div><input type="number" value="${c.armor}" ${dis} onchange="num('${c.id}','armor',this.value)"></div>
-<div><label>Iniziativa</label><input type="number" value="${init}" ${dis} onchange="num('${c.id}','init',this.value)">
-<button onclick="roll('Iniziativa',${init})">🎲</button></div>
-<div><label>PM</label><input type="number" value="${c.pm||0}" ${dis} onchange="num('${c.id}','pm',this.value)"></div>
-<div><label>Mana 🔵</label><input type="number" value="${c.mana||0}" ${dis} onchange="num('${c.id}','mana',this.value)"></div>
-<div><label>💀 Tiri salvezza</label><div>✅ ${[1,2,3].map(n=>`<span class="ds ${(c.dsS||0)>=n?"onS":""}" onclick="${can?`ds('${c.id}','dsS',${n})`:""}"></span>`).join("")}</div>
-<div>❌ ${[1,2,3].map(n=>`<span class="ds ${(c.dsF||0)>=n?"onF":""}" onclick="${can?`ds('${c.id}','dsF',${n})`:""}"></span>`).join("")}</div>
-<label>Livello</label><input type="number" value="${c.level}" ${dis} onchange="num('${c.id}','level',this.value)"></div></div>
-<div class="main"><div>
-<div class="parch"><h3>Teste de resistência</h3>`;
-for(const a of ATTRS){const p=(c.saveProf||[]).includes(a),b=modN(c.attrs?.[a]||10)+(p?2:0);
-h+=`<div class="skill"><span class="check" onclick="${can?`sprof('${c.id}','${a}')`:""}">${p?"☑️":"⬜"}</span>
-<span style="flex:1">${FULL[a]}</span><b>${fmt(b)}</b><button onclick="roll('Salvezza ${FULL[a]}',${b})">🎲</button></div>`}
-h+=`</div><div class="parch" style="margin-top:14px"><h3>Abilità</h3>`;
-for(const [s,a] of SKILLS){const p=(c.prof||[]).includes(s),b=modN(c.attrs?.[a]||10)+(p?2:0);
-h+=`<div class="skill"><span class="check" onclick="${can?`prof('${c.id}','${s}')`:""}">${p?"☑️":"⬜"}</span>
-<span style="flex:1">${s}</span><b>${fmt(b)}</b><button onclick="roll('${s}',${b})">🎲</button></div>`}
-h+=`</div></div><div>
-<div class="stage">${c.photo?`<img src="${c.photo}">`:`<div class="noimg">📷<br>Nessuna foto<br>tocca il pulsante qui sotto</div>`}
-<div class="stars">
-<span class="star"><span style="color:#e08a4c">★</span><input type="number" value="${c.stars?.bronzo||0}" ${dis} onchange="star('${c.id}','bronzo',this.value)"></span>
-<span class="star"><span style="color:#e0e0e0">★</span><input type="number" value="${c.stars?.argento||0}" ${dis} onchange="star('${c.id}','argento',this.value)"></span>
-<span class="star"><span style="color:#ffd54f">★</span><input type="number" value="${c.stars?.oro||0}" ${dis} onchange="star('${c.id}','oro',this.value)"></span></div>
-${(c.status||[]).length?`<div class="badgeStatus">${c.status.map(icon).join(" ")}</div>`:""}`;
-for(const a of ATTRS){const v=c.attrs?.[a]||10,[x,y]=POS[a];
-h+=`<div class="attr" style="left:${x}%;top:${y}%">
-<div class="circ" onclick="roll('${FULL[a]}',${modN(v)})"><span class="v">${v}</span><span class="n">${a}</span></div>
-<span class="m">${fmt(modN(v))}</span>
-<input type="number" value="${v}" ${dis} onchange="attr('${c.id}','${a}',this.value)"></div>`}
-h+=`</div><div style="margin-top:10px"><label class="upload">📷 Cambia foto
-<input type="file" accept="image/*" ${dis} style="display:none" onchange="photo('${c.id}',this)"></label></div>
-<div class="vida">VIDA ATUAL: ${c.hp}</div>
-<h2>Monete</h2><div class="row">
-<div><label>Bronzo</label><input type="number" value="${c.coins?.bronzo||0}" ${dis} onchange="coin('${c.id}','bronzo',this.value)"></div>
-<div><label>Argento</label><input type="number" value="${c.coins?.argento||0}" ${dis} onchange="coin('${c.id}','argento',this.value)"></div>
-<div><label>Oro</label><input type="number" value="${c.coins?.oro||0}" ${dis} onchange="coin('${c.id}','oro',this.value)"></div></div>
-<h2>Stati</h2>`;
-for(const [s,i] of STATUS){const on=(c.status||[]).includes(s);
-h+=`<button ${dis} onclick="tog('${c.id}','${s}')" style="margin:3px;${on?"background:#f9a825;color:#222":""}">${i} ${s}</button>`}
-h+=`</div></div>
-<h2>🎒 Zaino ${esc(c.pack)} · ${items.length}/${slots} spazi</h2>
-<div class="grid">${Array.from({length:Math.max(slots,items.length)},(_,i)=>
-`<div class="slot ${items[i]?(i<slots?"full":"over"):""}">${esc(items[i]||"")}</div>`).join("")}</div>
-<div class="row"><div><label>Tipo di zaino</label><select ${dis} onchange="txt('${c.id}','pack',this.value)">
-${Object.keys(PACKS).map(p=>`<option ${p===c.pack?"selected":""}>${p}</option>`).join("")}</select></div>
-<div><label>Spazi extra</label><input type="number" value="${c.extra||0}" ${dis} onchange="num('${c.id}','extra',this.value)"></div></div>
-<label>Inventario (un oggetto per riga, ogni riga riempie una casella)</label>
-<textarea rows="6" ${dis} onchange="txt('${c.id}','inventory',this.value)">${esc(c.inventory)}</textarea>
-<label>Capacità speciali</label><textarea rows="4" ${dis} onchange="txt('${c.id}','abilities',this.value)">${esc(c.abilities)}</textarea>
-<label>Note</label><textarea rows="4" ${dis} onchange="txt('${c.id}','notes',this.value)">${esc(c.notes)}</textarea>`;
-if(myRole==="master")h+=`<h2>👑 Master</h2>
-<label>UID del giocatore proprietario</label>
-<input value="${esc(c.owner)}" onchange="txt('${c.id}','owner',this.value)" placeholder="Incolla qui l'UID del giocatore">
-<button onclick="del('${c.id}')" style="background:#7b241c">🗑️ Elimina scheda</button>`;
-return h+"</div>"}
-</script></body></html>
+
+window.photo=(id,input)=>{const f=input.files[0];if(!f)return;
+const img=new Image(),url=URL.createObjectURL(f);
+img.onload=()=>{const max=900,sc=Math.min(1,max/Math.max(img.width,img.height));
+const cv=document.createElement("canvas");
+cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);
+cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+URL.revokeObjectURL(url);
+save(id,{photo:cv.toDataURL("image/jpeg",0.82)})};
+img.src=url};
+render();
+</script>
+</body>
+</html>
