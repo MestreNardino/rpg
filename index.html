@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="it">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Estante RPG</title>
+<title>Libreria RPG</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -23,7 +23,7 @@ button{font-family:inherit;cursor:pointer}
 .book.locked{background:linear-gradient(145deg,#222,#050505);border-color:#444;color:#888;justify-content:center;font-size:34px}
 .plank{height:14px;background:linear-gradient(#7a532c,#3d2812);border-radius:4px;margin-top:14px;box-shadow:0 8px 14px rgba(0,0,0,.5)}
 .tabs{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
-.tabs button{flex:1;min-width:78px;padding:11px 4px;border-radius:10px;border:1px solid #6b4e2e;background:#241a11;color:#f3e9d2;font-weight:bold}
+.tabs button{flex:1;min-width:70px;padding:11px 4px;border-radius:10px;border:1px solid #6b4e2e;background:#241a11;color:#f3e9d2;font-weight:bold}
 .tabs button.on{background:#8a5a2b;color:#fff}
 .card{background:linear-gradient(160deg,#2b2015,#1d150e);border:1px solid #5c4327;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -54,11 +54,25 @@ label{font-size:13px;color:#cdbb98}
 .modal.on{display:flex}
 .sheet{background:#21180f;width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px;border-top:2px solid #a97c3f}
 .hiddenTag{color:#ff9c9c;font-size:12px}
+.bodygrid{display:grid;grid-template-columns:1.15fr .85fr;gap:12px;align-items:start}
+.portrait{width:100%;height:380px;object-fit:contain;background:radial-gradient(circle at 50% 30%,#3a2a18,#100b06);border:2px solid #a97c3f;border-radius:16px}
+.noportrait{width:100%;height:380px;display:flex;align-items:center;justify-content:center;font-size:90px;background:radial-gradient(circle at 50% 30%,#3a2a18,#100b06);border:2px solid #a97c3f;border-radius:16px}
+.slot{border:1px dashed #6b4e2e;border-radius:12px;padding:9px;margin-bottom:8px;background:rgba(0,0,0,.25);min-height:62px}
+.slot b{font-size:12px;color:#cdbb98;text-transform:uppercase;letter-spacing:1px}
+.attrs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.attr{background:rgba(0,0,0,.3);border:1px solid #6b4e2e;border-radius:14px;padding:10px;text-align:center}
+.attr .mod{font-size:28px;font-weight:bold}
+.attr .val{font-size:13px;color:#cdbb98}
+.packgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.cell{aspect-ratio:1;border:1px solid #6b4e2e;border-radius:8px;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden}
+.cell.full{background:#4a3419;border-color:#a97c3f}
+.cell img{width:100%;height:100%;object-fit:cover}
+.dots{letter-spacing:3px;color:#e8b45a}
 </style>
 </head>
 <body>
-<div class="top"><b id="title">📚 Estante</b><div><button class="btn2" id="identityBtn" onclick="chooseIdentity()">👤 <span id="who">Player</span></button> <button class="btn" onclick="masterToggle()" id="masterBtn">🔒 Mestre</button></div></div>
-<div class="wrap" id="app">Carregando...</div>
+<div class="top"><b id="title">📚 Libreria</b><div><button class="btn2" id="identityBtn" onclick="chooseIdentity()">👤 <span id="who">Giocatore</span></button> <button class="btn" onclick="masterToggle()" id="masterBtn">🔒 Master</button></div></div>
+<div class="wrap" id="app">Caricamento...</div>
 <input type="file" id="file" accept="image/*" style="display:none">
 <input type="file" id="backupFile" accept=".json" style="display:none">
 <div class="modal" id="modal"><div class="sheet" id="modalBody"></div></div>
@@ -74,199 +88,311 @@ const db=firebase.firestore();
 const ref=db.collection("estante_v1").doc("state");
 let master=sessionStorage.getItem("master")==="1";
 let identity=localStorage.getItem("identity")||"";
-let view={book:null,tab:"personagens",char:null,cat:"Monstros"};
+let view={book:null,tab:"personaggi",char:null,cat:"Mostri"};
 let S=null, saveTimer=null;
+const ATTRS=["FOR","DES","COS","INT","SAG","CAR"];
+const STATUSES=["Avvelenato","Stordito","Spaventato","Affascinato","Paralizzato","Accecato","Assordato","Trattenuto","Prono","Invisibile","Incappucciato","Concentrazione"];
+const PACKS={piccolo:14,medio:20,grande:30};
+const EQUIP=[["elmo","🪖 Elmo"],["corazza","🛡 Corazza"],["pantaloni","👖 Pantaloni"],["stivali","🥾 Stivali"],["arma","⚔️ Arma"]];
+const CATS=["Mostri","Armi","Oggetti","Luoghi","PNG","Abilità"];
+const CAT_ICON={Mostri:"👹",Armi:"⚔️",Oggetti:"🎁",Luoghi:"🏰",PNG:"🧑",Abilità:"✨"};
+const CAT_OLD={Monstros:"Mostri",Armas:"Armi",Itens:"Oggetti",Lugares:"Luoghi",NPCs:"PNG",Habilidades:"Abilità"};
 
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function newChar(name){return{id:uid(),name,player:name,img:"",color:"#a97c3f",classe:"",nivel:1,historia:"",hp:10,hpMax:10,mp:10,mpMax:10,armadura:10,atributos:[],poderes:[],itens:[],notas:""}}
-function newBook(i){return{id:uid(),title:i===0?"Aventura Atual":"",cover:"",locked:i!==0,missao:"",aviso:"",chars:[newChar("B-52"),newChar("Personagem 2"),newChar("Personagem 3"),newChar("Personagem 4"),newChar("Personagem 5"),newChar("Personagem 6")],diario:[],maps:[],currentMap:"",tokens:[],historico:[]}}
+function newChar(name){return{id:uid(),name,player:name,img:"",color:"#a97c3f",classe:"",race:"",nivel:1,historia:"",hp:10,hpMax:10,mp:10,mpMax:10,armadura:10,difesa:0,attrs:{FOR:10,DES:10,COS:10,INT:10,SAG:10,CAR:10},status:[],pack:"medio",equip:{},poderes:[],itens:[],notas:""}}
+function newBook(i){return{id:uid(),title:i===0?"Avventura Attuale":"",cover:"",locked:i!==0,missao:"",aviso:"",chars:[newChar("B-52"),newChar("Personaggio 2"),newChar("Personaggio 3"),newChar("Personaggio 4"),newChar("Personaggio 5"),newChar("Personaggio 6")],diario:[],maps:[],currentMap:"",tokens:[],historico:[]}}
 function defState(){return{pin:"1973",books:[0,1,2,3,4,5].map(newBook)}}
+function normalize(){
+ if(!S||!S.books)S=defState();
+ S.books.forEach(b=>{
+  b.chars=b.chars||[];b.diario=b.diario||[];b.maps=b.maps||[];b.tokens=b.tokens||[];b.historico=b.historico||[];
+  b.chars.forEach(c=>{
+   const d=newChar(c.name||"Personaggio");
+   Object.keys(d).forEach(k=>{if(c[k]===undefined)c[k]=d[k]});
+   c.attrs=c.attrs||{};ATTRS.forEach(a=>{if(c.attrs[a]===undefined)c.attrs[a]=10});
+   c.status=c.status||[];c.equip=c.equip||{};if(!PACKS[c.pack])c.pack="medio";
+   c.itens.forEach(it=>{if(!it.size)it.size=1});
+   c.poderes.forEach(p=>{
+    if(!p.livelloMax)p.livelloMax=1;
+    if(!p.livello)p.livello=1;
+    if(!p.descrizioni)p.descrizioni=[p.desc||""];
+    while(p.descrizioni.length<p.livelloMax)p.descrizioni.push("");
+   });
+  });
+  b.diario.forEach(d=>{if(CAT_OLD[d.cat])d.cat=CAT_OLD[d.cat];d.ficha=d.ficha||{hp:10,hpMax:10,armadura:10,difesa:0,ataques:"",habilidades:"",loot:"",fraquezas:"",notas:""}});
+ });
+}
 function book(){return S.books.find(b=>b.id===view.book)}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>ref.set(S).catch(e=>alert("Erro ao salvar: "+e.message)),250)}
-function hist(b,txt){b.historico.unshift({id:uid(),txt,when:new Date().toLocaleString("pt-BR")});b.historico=b.historico.slice(0,200)}
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>ref.set(S).catch(e=>alert("Errore salvataggio: "+e.message)),250)}
+function hist(b,txt){b.historico.unshift({id:uid(),txt,when:new Date().toLocaleString("it-IT")});b.historico=b.historico.slice(0,200)}
+function mod(v){const m=Math.floor((v-10)/2);return (m>=0?"+":"")+m}
+function pct(a,m){return Math.max(0,Math.min(100,m?100*a/m:0))}
 
 firebase.auth().signInAnonymously().catch(()=>{});
 ref.onSnapshot(async snap=>{
  if(!snap.exists){S=defState();await ref.set(S)}
  else S=snap.data();
- render();
-},e=>{document.getElementById("app").innerHTML="Erro de conexão: "+esc(e.message)});
+ normalize();render();
+},e=>{document.getElementById("app").innerHTML="Errore di connessione: "+esc(e.message)});
 
 function render(){
- document.getElementById("who").textContent=identity||"Player";
- document.getElementById("masterBtn").textContent=master?"🔓 Mestre":"🔒 Mestre";
+ document.getElementById("who").textContent=identity||"Giocatore";
  document.getElementById("identityBtn").style.display=master?"none":"";
+ document.getElementById("masterBtn").textContent=master?"🔓 Master":"🔒 Master";
  if(!S)return;
  if(!view.book)renderShelf(); else renderBook();
 }
 function renderShelf(){
- document.getElementById("title").textContent="📚 Estante";
- let h=`<p class="small">Escolha um livro da aventura.</p><div class="shelf">`;
+ document.getElementById("title").textContent="📚 Libreria";
+ let h=`<p class="small">Scegli un libro dell'avventura.</p><div class="shelf">`;
  S.books.forEach((b,i)=>{
-  if(b.locked)h+=`<div class="book locked" onclick="lockedBook(${i})">🔒<div style="font-size:14px;margin-top:8px">Livro ${i+1}</div></div>`;
-  else h+=`<div class="book" onclick="openBook('${b.id}')">${b.cover?`<img src="${b.cover}">`:""}<div class="t">${esc(b.title||"Sem título")}</div></div>`;
+  if(b.locked)h+=`<div class="book locked" onclick="lockedBook(${i})">🔒<div style="font-size:14px;margin-top:8px">Libro ${i+1}</div></div>`;
+  else h+=`<div class="book" onclick="openBook('${b.id}')">${b.cover?`<img src="${b.cover}">`:""}<div class="t">${esc(b.title||"Senza titolo")}</div></div>`;
  });
  h+=`</div><div class="plank"></div>`;
- if(master)h+=`<div class="card"><b>Modo Mestre</b><p class="small">Toque num livro bloqueado pra compilar e desbloquear. Backup de tudo:</p><div class="row"><button class="btn" onclick="exportBackup()">⬇ Exportar backup</button><button class="btn2" onclick="document.getElementById('backupFile').click()">⬆ Importar</button></div><div class="row"><button class="btn2" onclick="changePin()">Trocar PIN</button></div></div>`;
+ if(master)h+=`<div class="card"><b>Modalità Master</b><p class="small">Tocca un libro bloccato per compilarlo e sbloccarlo. Backup completo:</p><div class="row"><button class="btn" onclick="exportBackup()">⬇ Esporta backup</button><button class="btn2" onclick="document.getElementById('backupFile').click()">⬆ Importa</button></div><div class="row"><button class="btn2" onclick="changePin()">Cambia PIN</button></div></div>`;
  document.getElementById("app").innerHTML=h;
 }
-function openBook(id){view.book=id;view.tab="personagens";view.char=null;render()}
+function openBook(id){view.book=id;view.tab="personaggi";view.char=null;render()}
 function goShelf(){view.book=null;render()}
 function lockedBook(i){
- if(!master){alert("Esse livro ainda está selado... 🔒");return}
+ if(!master){alert("Questo libro è ancora sigillato... 🔒");return}
  const b=S.books[i];
- openModal(`<h2>Compilar Livro ${i+1}</h2><label>Nome da aventura</label><input id="bt" value="${esc(b.title)}" placeholder="Nome da aventura">
- <div class="row"><button class="btn2" onclick="pickImage(v=>{S.books[${i}].cover=v;save();render()})">🖼 Capa</button></div>
- <div class="row"><button class="btn" onclick="unlockBook(${i})">Desbloquear livro</button><button class="btn2" onclick="closeModal()">Cancelar</button></div>`);
+ openModal(`<h2>Compila Libro ${i+1}</h2><label>Nome dell'avventura</label><input id="bt" value="${esc(b.title)}" placeholder="Nome dell'avventura">
+ <div class="row"><button class="btn2" onclick="pickImage(v=>{S.books[${i}].cover=v;save();render()})">🖼 Copertina</button></div>
+ <div class="row"><button class="btn" onclick="unlockBook(${i})">Sblocca libro</button><button class="btn2" onclick="closeModal()">Annulla</button></div>`);
 }
-function unlockBook(i){S.books[i].title=document.getElementById("bt").value.trim()||("Livro "+(i+1));S.books[i].locked=false;save();closeModal();render()}
+function unlockBook(i){S.books[i].title=document.getElementById("bt").value.trim()||("Libro "+(i+1));S.books[i].locked=false;save();closeModal();render()}
 
 function renderBook(){
  const b=book();if(!b){view.book=null;return render()}
- document.getElementById("title").textContent="📖 "+(b.title||"Livro");
- let h=`<button class="btn2" onclick="goShelf()">← Estante</button>`;
+ document.getElementById("title").textContent="📖 "+(b.title||"Libro");
+ let h=`<button class="btn2" onclick="goShelf()">← Libreria</button>`;
  if(b.cover)h+=`<div style="height:12px"></div><img class="cover" src="${b.cover}">`;
  h+=`<h1 style="margin:14px 0 4px">${esc(b.title)}</h1>`;
- if(b.missao)h+=`<p>🎯 <b>Missão:</b> ${esc(b.missao)}</p>`;
+ if(b.missao)h+=`<p>🎯 <b>Missione:</b> ${esc(b.missao)}</p>`;
  if(b.aviso)h+=`<p>📣 ${esc(b.aviso)}</p>`;
- if(master)h+=`<div class="row"><button class="btn2" onclick="editBook()">✏️ Editar livro/capa</button><button class="btn2" onclick="relock()">🔒 Bloquear</button></div>`;
- h+=`<div class="tabs">${["personagens","tavola","diario"].map(t=>`<button class="${view.tab===t?"on":""}" onclick="view.tab='${t}';view.char=null;render()">${t==="personagens"?"🧙 Personagens":t==="tavola"?"🗺 Tavola":"📓 Diario"}</button>`).join("")}</div>`;
- if(view.tab==="personagens")h+=view.char?charSheet(b):charList(b);
- if(view.tab==="tavola")h+=tavola(b);
+ if(master)h+=`<div class="row"><button class="btn2" onclick="editBook()">✏️ Modifica libro/copertina</button><button class="btn2" onclick="relock()">🔒 Blocca</button></div>`;
+ h+=`<div class="tabs">${[["personaggi","🧙 Personaggi"],["tavolo","🗺 Tavolo"],["diario","📓 Diario"]].map(t=>`<button class="${view.tab===t[0]?"on":""}" onclick="view.tab='${t[0]}';view.char=null;render()">${t[1]}</button>`).join("")}</div>`;
+ if(view.tab==="personaggi")h+=view.char?charSheet(b):charList(b);
+ if(view.tab==="tavolo")h+=tavolo(b);
  if(view.tab==="diario")h+=diario(b);
- if(master&&view.tab==="personagens"&&!view.char)h+=`<div class="card"><b>📜 Histórico</b>${b.historico.length?b.historico.map(x=>`<p class="small">${esc(x.when)}: ${esc(x.txt)}</p>`).join(""):'<p class="small">Nada ainda.</p>'}</div>`;
+ if(master&&view.tab==="personaggi"&&!view.char)h+=`<div class="card"><b>📜 Cronologia</b>${b.historico.length?b.historico.map(x=>`<p class="small">${esc(x.when)}: ${esc(x.txt)}</p>`).join(""):'<p class="small">Ancora niente.</p>'}</div>`;
  document.getElementById("app").innerHTML=h;
- if(view.tab==="tavola")bindTokens(b);
+ if(view.tab==="tavolo")bindTokens(b);
 }
-function editBook(){const b=book();openModal(`<h2>Editar livro</h2><label>Título</label><input id="bt" value="${esc(b.title)}"><label>Missão atual</label><input id="bm" value="${esc(b.missao)}"><label>Aviso</label><textarea id="ba">${esc(b.aviso)}</textarea><div class="row"><button class="btn2" onclick="pickImage(v=>{book().cover=v;save();render()})">🖼 Trocar capa</button></div><div class="row"><button class="btn" onclick="book().title=bt.value;book().missao=bm.value;book().aviso=ba.value;save();closeModal();render()">Salvar</button></div>`)}
-function relock(){if(confirm("Bloquear esse livro de novo?")){book().locked=true;save();goShelf()}}
+function editBook(){const b=book();openModal(`<h2>Modifica libro</h2><label>Titolo</label><input id="bt" value="${esc(b.title)}"><label>Missione attuale</label><input id="bm" value="${esc(b.missao)}"><label>Avviso</label><textarea id="ba">${esc(b.aviso)}</textarea><div class="row"><button class="btn2" onclick="pickImage(v=>{book().cover=v;save();render()})">🖼 Cambia copertina</button></div><div class="row"><button class="btn" onclick="book().title=bt.value;book().missao=bm.value;book().aviso=ba.value;save();closeModal();render()">Salva</button></div>`)}
+function relock(){if(confirm("Bloccare di nuovo questo libro?")){book().locked=true;save();goShelf()}}
 
 function charList(b){
  return `<div class="grid">${b.chars.map(c=>`<div class="card char" onclick="view.char='${c.id}';render()" style="border-top:5px solid ${c.color}">
  ${c.img?`<img class="avatar" src="${c.img}">`:`<div class="noimg">🧙</div>`}
- <h3 style="margin-top:8px">${esc(c.name)}</h3><p class="small">${esc(c.classe||"Classe por compilar")} • Nível ${c.nivel}</p>
- <p class="small">❤️ ${c.hp}/${c.hpMax} &nbsp; 🔮 ${c.mp}/${c.mpMax}</p></div>`).join("")}</div>`;
+ <h3 style="margin-top:8px">${esc(c.name)}</h3><p class="small">${esc(c.classe||"Classe da compilare")} · Livello ${c.nivel}</p>
+ <p class="small">❤️ ${c.hp}/${c.hpMax} &nbsp; 🔮 ${c.mp}/${c.mpMax} &nbsp; 🛡 CA ${c.armadura}</p></div>`).join("")}</div>`;
 }
 function getChar(b){return b.chars.find(c=>c.id===view.char)}
-function pct(a,m){return Math.max(0,Math.min(100,m?100*a/m:0))}
+function usedSlots(c){return c.itens.reduce((s,it)=>s+(+it.size||1),0)}
 function charSheet(b){
  const c=getChar(b);if(!c)return charList(b);
  const mine=master||identity===c.name||identity===c.player;
- let h=`<button class="btn2" onclick="view.char=null;render()">← Personagens</button>
- <div class="card" style="text-align:center;border-top:6px solid ${c.color}">
- ${c.img?`<img class="avatar" style="width:130px;height:130px" src="${c.img}">`:`<div class="noimg" style="width:130px;height:130px">🧙</div>`}
- <h1>${esc(c.name)}</h1><p class="small">${esc(c.classe)} • Nível ${c.nivel} • 🛡 Armadura ${c.armadura}</p>
- <div style="text-align:left;margin-top:14px"><b>❤️ Vida ${c.hp}/${c.hpMax}</b><div class="bar hp"><i style="width:${pct(c.hp,c.hpMax)}%"></i></div>
- <b>🔮 Mana ${c.mp}/${c.mpMax}</b><div class="bar mp"><i style="width:${pct(c.mp,c.mpMax)}%"></i></div></div>
- ${c.historia?`<p style="text-align:left">${esc(c.historia)}</p>`:""}
- <div style="text-align:left">${c.atributos.map(a=>`<span class="chip">${esc(a.nome)}: <b>${esc(a.valor)}</b></span>`).join("")}</div>
- ${master?`<div class="row"><button class="btn" onclick="editChar()">✏️ Editar ficha</button><button class="btn2" onclick="pickImage(v=>{getChar(book()).img=v;save();render()})">🖼 Foto</button></div>
+ const cap=PACKS[c.pack],used=usedSlots(c);
+ let h=`<button class="btn2" onclick="view.char=null;render()">← Personaggi</button>
+ <div class="card" style="border-top:6px solid ${c.color}">
+ <h1 style="text-align:center">${esc(c.name)}</h1>
+ <p class="small" style="text-align:center">${esc(c.classe)} · ${esc(c.race)} · Livello ${c.nivel}</p>
+ <div class="bodygrid" style="margin-top:12px">
+  <div>${c.img?`<img class="portrait" src="${c.img}">`:`<div class="noportrait">🧙</div>`}
+  ${master?`<div class="row"><button class="btn2" onclick="pickImage(v=>{getChar(book()).img=v;save();render()})">🖼 Foto corpo intero</button></div>`:""}</div>
+  <div><b>🎽 Equipaggiamento</b><div style="height:8px"></div>
+  ${EQUIP.map(e=>{const it=c.equip[e[0]]||{};return `<div class="slot" ${master?`onclick="editEquip('${e[0]}','${e[1]}')"`:""}><b>${e[1]}</b><div>${it.nome?esc(it.nome):'<span class="small">Vuoto</span>'}</div>${it.desc?`<div class="small">${esc(it.desc)}</div>`:""}</div>`}).join("")}
+  </div>
+ </div>
+ <div style="margin-top:14px">
+ <span class="chip">❤️ HP ${c.hp}/${c.hpMax}</span><span class="chip">🔮 Mana ${c.mp}/${c.mpMax}</span>
+ <span class="chip">🛡 CA ${c.armadura}</span><span class="chip">🧱 Difesa ${c.difesa}</span>
+ <span class="chip">🎒 Zaino ${c.pack} ${used}/${cap}</span>
+ <div class="bar hp"><i style="width:${pct(c.hp,c.hpMax)}%"></i></div>
+ <div class="bar mp"><i style="width:${pct(c.mp,c.mpMax)}%"></i></div></div>
+ <h2 style="margin-top:10px">Attributi</h2>
+ <div class="attrs">${ATTRS.map(a=>`<div class="attr"><label>${a}</label><div class="mod">${mod(c.attrs[a])}</div><div class="val">${c.attrs[a]}</div></div>`).join("")}</div>
+ <h2 style="margin-top:14px">Stati</h2>
+ <div>${master?STATUSES.map(s=>`<button class="${c.status.includes(s)?"btn":"btn2"}" style="margin:3px" onclick="toggleStatus('${s}')">${s}</button>`).join(""):(c.status.length?c.status.map(s=>`<span class="chip">${s}</span>`).join(""):'<span class="small">Nessuno stato</span>')}</div>
+ ${c.historia?`<h2 style="margin-top:14px">Storia</h2><p>${esc(c.historia)}</p>`:""}
+ ${master?`<div class="row"><button class="btn" onclick="editChar()">✏️ Modifica scheda</button></div>
  <div class="row"><button class="btn2" onclick="barChange('hp',-1)">❤️ -1</button><button class="btn2" onclick="barChange('hp',1)">❤️ +1</button><button class="btn2" onclick="barChange('mp',-1)">🔮 -1</button><button class="btn2" onclick="barChange('mp',1)">🔮 +1</button></div>`:""}
  </div>`;
- h+=`<div class="card"><h2>✨ Poderes</h2>${c.poderes.length?c.poderes.map(p=>`<div class="card"><b>${esc(p.nome)}</b><p class="small">${esc(p.desc)}</p>${p.cooldown?`<p class="hiddenTag">Em cooldown</p>`:""}<div class="row">${mine&&!p.cooldown?`<button class="btn" onclick="usePower('${p.id}')">Usar</button>`:""}${master?`<button class="btn2" onclick="resetPower('${p.id}')">Resetar</button><button class="btnred" onclick="delPower('${p.id}')">Excluir</button>`:""}</div></div>`).join(""):'<p class="small">Nenhum poder ainda.</p>'}
- ${master?`<button class="btn" onclick="addPower()">+ Poder</button>`:""}</div>`;
- h+=`<div class="card"><h2>🎒 Inventário</h2>${c.itens.length?c.itens.map(it=>`<div class="card"><b>${it.vazio?"🫙":"🎁"} ${esc(it.nome)}</b><p class="small">${esc(it.desc)} ${it.vazio?"(vazio)":""}</p><div class="row">${mine&&!it.vazio?`<button class="btn" onclick="useItem('${it.id}')">Usar</button>`:""}${master?`<button class="btn2" onclick="refillItem('${it.id}')">Encher de novo</button><button class="btnred" onclick="delItem('${it.id}')">Retirar</button>`:""}</div></div>`).join(""):'<p class="small">Mochila vazia.</p>'}
- ${master?`<button class="btn" onclick="addItem()">+ Item</button>`:""}</div>`;
- if(master)h+=`<div class="card"><h2>🤫 Notas secretas</h2><textarea id="notes" rows="4">${esc(c.notas)}</textarea><button class="btn" onclick="getChar(book()).notas=notes.value;save();alert('Salvo')">Salvar notas</button></div>`;
+
+ h+=`<div class="card"><h2>✨ Poteri</h2>${c.poderes.length?c.poderes.map(p=>{
+  const dots="●".repeat(p.livello)+"○".repeat(p.livelloMax-p.livello);
+  return `<div class="card"><b>${esc(p.nome)}</b> <span class="dots">${dots}</span> <span class="small">Livello ${p.livello}/${p.livelloMax}</span>
+  <p class="small" style="margin-top:6px">${esc(p.descrizioni[p.livello-1]||"")}</p>
+  ${master&&p.livello<p.livelloMax?`<p class="hiddenTag">🔒 Prossimo livello: ${esc(p.descrizioni[p.livello]||"")}</p>`:""}
+  ${p.cooldown?`<p class="hiddenTag">In ricarica</p>`:""}
+  <div class="row">${mine&&!p.cooldown?`<button class="btn" onclick="usePower('${p.id}')">Usa</button>`:""}
+  ${master?`<button class="btn2" onclick="resetPower('${p.id}')">Ricarica</button>${p.livello<p.livelloMax?`<button class="btn2" onclick="evolvePower('${p.id}')">⬆ Evolvi</button>`:""}<button class="btn2" onclick="editPower('${p.id}')">✏️</button><button class="btnred" onclick="delPower('${p.id}')">Elimina</button>`:""}</div></div>`}).join(""):'<p class="small">Ancora nessun potere.</p>'}
+ ${master?`<button class="btn" onclick="addPower()">+ Potere</button>`:""}</div>`;
+
+ let cells="";let idx=0;
+ c.itens.forEach(it=>{for(let i=0;i<it.size;i++){cells+=`<div class="cell full" title="${esc(it.nome)}">${i===0?(it.img?`<img src="${it.img}">`:"🎁"):"·"}</div>`;idx++}});
+ while(idx<cap){cells+=`<div class="cell"></div>`;idx++}
+ h+=`<div class="card"><h2>🎒 Zaino ${c.pack} · ${used}/${cap} spazi</h2>
+ <div class="packgrid">${cells}</div>
+ ${c.itens.length?c.itens.map(it=>`<div class="card"><b>${it.vazio?"🫙":"🎁"} ${esc(it.nome)}</b> <span class="small">(${it.size} ${it.size>1?"spazi":"spazio"})</span><p class="small">${esc(it.desc)} ${it.vazio?"(vuoto)":""}</p>
+ <div class="row">${mine&&!it.vazio?`<button class="btn" onclick="useItem('${it.id}')">Usa</button>`:""}
+ ${master?`<button class="btn2" onclick="refillItem('${it.id}')">Riempi</button><button class="btn2" onclick="pickImage(v=>{getChar(book()).itens.find(x=>x.id==='${it.id}').img=v;save();render()})">🖼</button><button class="btnred" onclick="delItem('${it.id}')">Rimuovi</button>`:""}</div></div>`).join(""):'<p class="small">Zaino vuoto.</p>'}
+ ${master?`<button class="btn" onclick="addItem()">+ Oggetto</button>`:""}</div>`;
+
+ if(master)h+=`<div class="card"><h2>🤫 Note segrete</h2><textarea id="notes" rows="4">${esc(c.notas)}</textarea><button class="btn" onclick="getChar(book()).notas=notes.value;save();alert('Salvato')">Salva note</button></div>`;
  return h;
 }
-function editChar(){const c=getChar(book());openModal(`<h2>Editar ficha</h2>
-<label>Nome</label><input id="cn" value="${esc(c.name)}"><label>Player</label><input id="cp" value="${esc(c.player)}">
-<label>Classe</label><input id="cc" value="${esc(c.classe)}"><label>Nível</label><input id="cl" type="number" value="${c.nivel}">
-<label>Cor</label><input id="co" type="color" value="${c.color}">
-<label>Vida atual / máxima</label><input id="ch" type="number" value="${c.hp}"><input id="chm" type="number" value="${c.hpMax}">
-<label>Mana atual / máxima</label><input id="cm" type="number" value="${c.mp}"><input id="cmm" type="number" value="${c.mpMax}">
-<label>Armadura</label><input id="ca" type="number" value="${c.armadura}">
-<label>História</label><textarea id="cs">${esc(c.historia)}</textarea>
-<label>Atributos, um por linha: Nome=Valor</label><textarea id="cat">${esc(c.atributos.map(a=>a.nome+"="+a.valor).join("\n"))}</textarea>
-<button class="btn" style="width:100%" onclick="saveChar()">Salvar ficha</button>`)}
-function saveChar(){const c=getChar(book());c.name=cn.value;c.player=cp.value;c.classe=cc.value;c.nivel=+cl.value;c.color=co.value;c.hp=+ch.value;c.hpMax=+chm.value;c.mp=+cm.value;c.mpMax=+cmm.value;c.armadura=+ca.value;c.historia=cs.value;
-c.atributos=cat.value.split("\n").filter(Boolean).map(l=>{const p=l.split("=");return{nome:p[0].trim(),valor:(p[1]||"").trim()}});
-save();closeModal();render()}
+function toggleStatus(s){const c=getChar(book());c.status=c.status.includes(s)?c.status.filter(x=>x!==s):[...c.status,s];save();render()}
+function editEquip(key,label){const c=getChar(book());const it=c.equip[key]||{};
+ openModal(`<h2>${label}</h2><label>Nome</label><input id="eqn" value="${esc(it.nome)}" placeholder="Vuoto per togliere">
+ <label>Descrizione / effetto</label><textarea id="eqd">${esc(it.desc)}</textarea>
+ <button class="btn" style="width:100%" onclick="getChar(book()).equip['${key}']={nome:eqn.value,desc:eqd.value};save();closeModal();render()">Salva</button>`)}
+function editChar(){const c=getChar(book());openModal(`<h2>Modifica scheda</h2>
+<label>Nome</label><input id="cn" value="${esc(c.name)}"><label>Giocatore</label><input id="cp" value="${esc(c.player)}">
+<label>Classe</label><input id="cc" value="${esc(c.classe)}"><label>Razza</label><input id="cr" value="${esc(c.race)}">
+<label>Livello</label><input id="cl" type="number" value="${c.nivel}"><label>Colore</label><input id="co" type="color" value="${c.color}">
+<label>HP attuali / massimi</label><input id="ch" type="number" value="${c.hp}"><input id="chm" type="number" value="${c.hpMax}">
+<label>Mana attuale / massima</label><input id="cm" type="number" value="${c.mp}"><input id="cmm" type="number" value="${c.mpMax}">
+<label>Classe Armatura (CA)</label><input id="ca" type="number" value="${c.armadura}">
+<label>Difesa</label><input id="cd" type="number" value="${c.difesa}">
+<label>Zaino</label><select id="cpack">${Object.keys(PACKS).map(p=>`<option value="${p}" ${c.pack===p?"selected":""}>${p} (${PACKS[p]} spazi)</option>`).join("")}</select>
+<h3 style="margin:10px 0">Attributi</h3>
+${ATTRS.map(a=>`<label>${a}</label><input id="at_${a}" type="number" value="${c.attrs[a]}">`).join("")}
+<label>Storia</label><textarea id="cs">${esc(c.historia)}</textarea>
+<button class="btn" style="width:100%" onclick="saveChar()">Salva scheda</button>`)}
+function saveChar(){const c=getChar(book());
+ if(usedSlots(c)>PACKS[document.getElementById("cpack").value]){alert("Lo zaino scelto è troppo piccolo per gli oggetti che ha!");return}
+ c.name=cn.value;c.player=cp.value;c.classe=cc.value;c.race=cr.value;c.nivel=+cl.value;c.color=co.value;
+ c.hp=+ch.value;c.hpMax=+chm.value;c.mp=+cm.value;c.mpMax=+cmm.value;c.armadura=+ca.value;c.difesa=+cd.value;
+ c.pack=document.getElementById("cpack").value;c.historia=cs.value;
+ ATTRS.forEach(a=>c.attrs[a]=+document.getElementById("at_"+a).value||10);
+ save();closeModal();render()}
 function barChange(k,d){const c=getChar(book());c[k]=Math.max(0,Math.min(c[k+"Max"],c[k]+d));save();render()}
-function addPower(){const n=prompt("Nome do poder");if(!n)return;const d=prompt("Descrição")||"";getChar(book()).poderes.push({id:uid(),nome:n,desc:d,cooldown:false});save();render()}
-function usePower(id){const b=book(),c=getChar(b),p=c.poderes.find(x=>x.id===id);p.cooldown=true;hist(b,c.name+" usou o poder "+p.nome);save();render()}
+
+function powerForm(p){
+ openModal(`<h2>${p?"Modifica":"Nuovo"} potere</h2><label>Nome</label><input id="pn" value="${esc(p?p.nome:"")}">
+ <label>Livello massimo (1 a 5)</label><input id="pmax" type="number" min="1" max="5" value="${p?p.livelloMax:1}" onchange="powerDescFields()">
+ <div id="pdescs"></div>
+ <button class="btn" style="width:100%" onclick="savePower('${p?p.id:""}')">Salva potere</button>`);
+ window._pdescs=p?p.descrizioni:[];
+ powerDescFields();
+}
+function powerDescFields(){
+ const max=Math.max(1,Math.min(5,+document.getElementById("pmax").value||1));
+ document.getElementById("pmax").value=max;
+ let h="";
+ for(let i=0;i<max;i++)h+=`<label>Descrizione livello ${i+1}</label><textarea id="pd_${i}" rows="2">${esc((window._pdescs||[])[i]||"")}</textarea>`;
+ document.getElementById("pdescs").innerHTML=h;
+}
+function addPower(){powerForm(null)}
+function editPower(id){powerForm(getChar(book()).poderes.find(x=>x.id===id))}
+function savePower(id){
+ const c=getChar(book());const max=Math.max(1,Math.min(5,+pmax.value||1));
+ const descs=[];for(let i=0;i<max;i++)descs.push(document.getElementById("pd_"+i).value);
+ if(id){const p=c.poderes.find(x=>x.id===id);p.nome=pn.value;p.livelloMax=max;p.livello=Math.min(p.livello,max);p.descrizioni=descs}
+ else c.poderes.push({id:uid(),nome:pn.value||"Potere",livello:1,livelloMax:max,descrizioni:descs,cooldown:false});
+ save();closeModal();render();
+}
+function usePower(id){const b=book(),c=getChar(b),p=c.poderes.find(x=>x.id===id);p.cooldown=true;hist(b,c.name+" ha usato il potere "+p.nome+" (livello "+p.livello+")");save();render()}
 function resetPower(id){getChar(book()).poderes.find(x=>x.id===id).cooldown=false;save();render()}
+function evolvePower(id){const b=book(),c=getChar(b),p=c.poderes.find(x=>x.id===id);
+ if(p.livello<p.livelloMax){p.livello++;hist(b,"✨ "+p.nome+" di "+c.name+" è evoluto al livello "+p.livello)}
+ save();render()}
 function delPower(id){const c=getChar(book());c.poderes=c.poderes.filter(x=>x.id!==id);save();render()}
-function addItem(){const n=prompt("Nome do item");if(!n)return;const d=prompt("Descrição / efeito")||"";getChar(book()).itens.push({id:uid(),nome:n,desc:d,vazio:false});save();render()}
-function useItem(id){const b=book(),c=getChar(b),it=c.itens.find(x=>x.id===id);it.vazio=true;hist(b,c.name+" usou o item "+it.nome);save();render()}
+
+function addItem(){
+ const c=getChar(book());const cap=PACKS[c.pack],used=usedSlots(c);
+ openModal(`<h2>Nuovo oggetto</h2><p class="small">Spazi liberi: ${cap-used} di ${cap}</p>
+ <label>Nome</label><input id="in">
+ <label>Descrizione / effetto</label><textarea id="idsc"></textarea>
+ <label>Spazi che occupa (1 normale, 2-4 grande)</label><input id="isz" type="number" min="1" max="4" value="1">
+ <button class="btn" style="width:100%" onclick="saveItem()">Metti nello zaino</button>`);
+}
+function saveItem(){
+ const c=getChar(book());const size=Math.max(1,Math.min(4,+isz.value||1));
+ if(usedSlots(c)+size>PACKS[c.pack]){alert("Non ci sta! Zaino pieno.");return}
+ c.itens.push({id:uid(),nome:document.getElementById("in").value||"Oggetto",desc:document.getElementById("idsc").value,size,vazio:false,img:""});
+ save();closeModal();render();
+}
+function useItem(id){const b=book(),c=getChar(b),it=c.itens.find(x=>x.id===id);it.vazio=true;hist(b,c.name+" ha usato l'oggetto "+it.nome);save();render()}
 function refillItem(id){getChar(book()).itens.find(x=>x.id===id).vazio=false;save();render()}
 function delItem(id){const c=getChar(book());c.itens=c.itens.filter(x=>x.id!==id);save();render()}
 
-const CATS=["Monstros","Armas","Itens","Lugares","NPCs","Habilidades"];
-const CAT_ICON={Monstros:"👹",Armas:"⚔️",Itens:"🎁",Lugares:"🏰",NPCs:"🧑",Habilidades:"✨"};
 function diario(b){
  let h=`<div class="tabs">${CATS.map(c=>`<button class="${view.cat===c?"on":""}" onclick="view.cat='${c}';render()">${CAT_ICON[c]} ${c}</button>`).join("")}</div>`;
  const list=b.diario.filter(d=>d.cat===view.cat&&(master||d.revelado));
- h+=list.length?`<div class="dgrid">${list.map(d=>`<div class="card dcard" onclick="openEntry('${d.id}')">${d.img?`<img src="${d.img}">`:`<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:54px;background:#111">${CAT_ICON[d.cat]}</div>`}<div class="in"><b>${esc(d.nome)}</b>${master&&!d.revelado?'<div class="hiddenTag">🙈 Escondido</div>':""}<p class="small">${esc(d.desc).slice(0,90)}</p></div></div>`).join("")}</div>`:`<div class="card"><p class="small">${master?"Nada aqui ainda. Adiciona o primeiro!":"Nada revelado aqui ainda..."}</p></div>`;
- if(master)h+=`<div class="row"><button class="btn" onclick="addEntry()">+ Adicionar em ${view.cat}</button></div>`;
+ h+=list.length?`<div class="dgrid">${list.map(d=>`<div class="card dcard" onclick="openEntry('${d.id}')">${d.img?`<img src="${d.img}">`:`<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:54px;background:#111">${CAT_ICON[d.cat]}</div>`}<div class="in"><b>${esc(d.nome)}</b>${master&&!d.revelado?'<div class="hiddenTag">🙈 Nascosto</div>':""}<p class="small">${esc(d.desc).slice(0,90)}</p></div></div>`).join("")}</div>`:`<div class="card"><p class="small">${master?"Ancora niente qui. Aggiungi il primo!":"Ancora niente di rivelato qui..."}</p></div>`;
+ if(master)h+=`<div class="row"><button class="btn" onclick="addEntry()">+ Aggiungi in ${view.cat}</button></div>`;
  return h;
 }
-function addEntry(){const b=book();const d={id:uid(),cat:view.cat,nome:"Novo",desc:"",img:"",revelado:false,ficha:{hp:10,hpMax:10,mp:0,mpMax:0,armadura:10,ataques:"",habilidades:"",loot:"",fraquezas:"",notas:""}};b.diario.unshift(d);save();openEntry(d.id,true)}
-function openEntry(id,editing){
+function addEntry(){const b=book();const d={id:uid(),cat:view.cat,nome:"Nuovo",desc:"",img:"",revelado:false,ficha:{hp:10,hpMax:10,armadura:10,difesa:0,ataques:"",habilidades:"",loot:"",fraquezas:"",notas:""}};b.diario.unshift(d);save();editEntry(d.id)}
+function openEntry(id){
  const b=book(),d=b.diario.find(x=>x.id===id);if(!d)return;
- const isCreature=d.cat==="Monstros"||d.cat==="NPCs";
+ const isCreature=d.cat==="Mostri"||d.cat==="PNG";
  let h=`${d.img?`<img class="cover" src="${d.img}">`:""}<h2 style="margin:12px 0">${CAT_ICON[d.cat]} ${esc(d.nome)}</h2><p>${esc(d.desc)}</p>`;
- if(master&&isCreature){const f=d.ficha;h+=`<div class="card"><h3>🔒 Ficha do Mestre</h3>
- <p>❤️ Vida ${f.hp}/${f.hpMax}</p><div class="bar hp"><i style="width:${pct(f.hp,f.hpMax)}%"></i></div>
- <p>🛡 Armadura ${f.armadura}</p>
- ${f.ataques?`<p><b>⚔️ Ataques:</b> ${esc(f.ataques)}</p>`:""}
- ${f.habilidades?`<p><b>✨ Habilidades:</b> ${esc(f.habilidades)}</p>`:""}
- ${f.fraquezas?`<p><b>💔 Fraquezas:</b> ${esc(f.fraquezas)}</p>`:""}
- ${f.loot?`<p><b>💰 Loot:</b> ${esc(f.loot)}</p>`:""}
- ${f.notas?`<p><b>🤫 Notas:</b> ${esc(f.notas)}</p>`:""}
+ if(master&&isCreature){const f=d.ficha;h+=`<div class="card"><h3>🔒 Scheda del Master</h3>
+ <p>❤️ HP ${f.hp}/${f.hpMax}</p><div class="bar hp"><i style="width:${pct(f.hp,f.hpMax)}%"></i></div>
+ <p>🛡 CA ${f.armadura} · 🧱 Difesa ${f.difesa||0}</p>
+ ${f.ataques?`<p><b>⚔️ Attacchi:</b> ${esc(f.ataques)}</p>`:""}
+ ${f.habilidades?`<p><b>✨ Abilità:</b> ${esc(f.habilidades)}</p>`:""}
+ ${f.fraquezas?`<p><b>💔 Debolezze:</b> ${esc(f.fraquezas)}</p>`:""}
+ ${f.loot?`<p><b>💰 Bottino:</b> ${esc(f.loot)}</p>`:""}
+ ${f.notas?`<p><b>🤫 Note:</b> ${esc(f.notas)}</p>`:""}
  <div class="row"><button class="btn2" onclick="creatureHp('${d.id}',-1)">❤️ -1</button><button class="btn2" onclick="creatureHp('${d.id}',1)">❤️ +1</button></div></div>
- <div class="row"><button class="btn" onclick="sendToTavola('${d.id}')">🗺 Mandar pra Tavola</button></div>`}
- if(master)h+=`<div class="row"><button class="btn2" onclick="toggleReveal('${d.id}')">${d.revelado?"🙈 Esconder":"👁 Revelar"}</button><button class="btn2" onclick="editEntry('${d.id}')">✏️ Editar</button><button class="btnred" onclick="delEntry('${d.id}')">Excluir</button></div>`;
- h+=`<div class="row"><button class="btn2" onclick="closeModal()">Fechar</button></div>`;
+ <div class="row"><button class="btn" onclick="sendToTavolo('${d.id}')">🗺 Metti sul Tavolo</button></div>`}
+ if(master)h+=`<div class="row"><button class="btn2" onclick="toggleReveal('${d.id}')">${d.revelado?"🙈 Nascondi":"👁 Rivela"}</button><button class="btn2" onclick="editEntry('${d.id}')">✏️ Modifica</button><button class="btnred" onclick="delEntry('${d.id}')">Elimina</button></div>`;
+ h+=`<div class="row"><button class="btn2" onclick="closeModal()">Chiudi</button></div>`;
  openModal(h);
- if(editing)editEntry(id);
 }
-function editEntry(id){const d=book().diario.find(x=>x.id===id);const f=d.ficha||{};const isCreature=d.cat==="Monstros"||d.cat==="NPCs";
- openModal(`<h2>Editar ${d.cat.slice(0,-1)}</h2><label>Nome</label><input id="en" value="${esc(d.nome)}">
- <label>Descrição que os players veem</label><textarea id="ed" rows="4">${esc(d.desc)}</textarea>
+function editEntry(id){const d=book().diario.find(x=>x.id===id);const f=d.ficha||{};const isCreature=d.cat==="Mostri"||d.cat==="PNG";
+ openModal(`<h2>Modifica</h2><label>Nome</label><input id="en" value="${esc(d.nome)}">
+ <label>Descrizione che vedono i giocatori</label><textarea id="ed" rows="4">${esc(d.desc)}</textarea>
  <div class="row"><button class="btn2" onclick="pickImage(v=>{book().diario.find(x=>x.id==='${id}').img=v;save();render()})">🖼 Foto</button></div>
- ${isCreature?`<h3 style="margin:14px 0">🔒 Ficha do Mestre</h3>
- <label>Vida atual / máxima</label><input id="fh" type="number" value="${f.hp||10}"><input id="fhm" type="number" value="${f.hpMax||10}">
- <label>Armadura</label><input id="fa" type="number" value="${f.armadura||10}">
- <label>Ataques</label><textarea id="fat">${esc(f.ataques)}</textarea>
- <label>Habilidades</label><textarea id="fhab">${esc(f.habilidades)}</textarea>
- <label>Fraquezas</label><textarea id="ffr">${esc(f.fraquezas)}</textarea>
- <label>Loot</label><textarea id="flo">${esc(f.loot)}</textarea>
- <label>Notas secretas</label><textarea id="fno">${esc(f.notas)}</textarea>`:""}
- <button class="btn" style="width:100%" onclick="saveEntry('${id}')">Salvar</button>`)}
+ ${isCreature?`<h3 style="margin:14px 0">🔒 Scheda del Master</h3>
+ <label>HP attuali / massimi</label><input id="fh" type="number" value="${f.hp||10}"><input id="fhm" type="number" value="${f.hpMax||10}">
+ <label>CA</label><input id="fa" type="number" value="${f.armadura||10}">
+ <label>Difesa</label><input id="fd" type="number" value="${f.difesa||0}">
+ <label>Attacchi</label><textarea id="fat">${esc(f.ataques)}</textarea>
+ <label>Abilità</label><textarea id="fhab">${esc(f.habilidades)}</textarea>
+ <label>Debolezze</label><textarea id="ffr">${esc(f.fraquezas)}</textarea>
+ <label>Bottino</label><textarea id="flo">${esc(f.loot)}</textarea>
+ <label>Note segrete</label><textarea id="fno">${esc(f.notas)}</textarea>`:""}
+ <button class="btn" style="width:100%" onclick="saveEntry('${id}')">Salva</button>`)}
 function saveEntry(id){const d=book().diario.find(x=>x.id===id);d.nome=en.value;d.desc=ed.value;
- if(document.getElementById("fh"))d.ficha={hp:+fh.value,hpMax:+fhm.value,armadura:+fa.value,ataques:fat.value,habilidades:fhab.value,fraquezas:ffr.value,loot:flo.value,notas:fno.value};
+ if(document.getElementById("fh"))d.ficha={hp:+fh.value,hpMax:+fhm.value,armadura:+fa.value,difesa:+fd.value,ataques:fat.value,habilidades:fhab.value,fraquezas:ffr.value,loot:flo.value,notas:fno.value};
  save();render();openEntry(id)}
 function toggleReveal(id){const d=book().diario.find(x=>x.id===id);d.revelado=!d.revelado;save();render();openEntry(id)}
-function delEntry(id){if(!confirm("Excluir?"))return;const b=book();b.diario=b.diario.filter(x=>x.id!==id);save();closeModal();render()}
+function delEntry(id){if(!confirm("Eliminare?"))return;const b=book();b.diario=b.diario.filter(x=>x.id!==id);save();closeModal();render()}
 function creatureHp(id,dlt){const f=book().diario.find(x=>x.id===id).ficha;f.hp=Math.max(0,Math.min(f.hpMax,f.hp+dlt));save();render();openEntry(id)}
-function sendToTavola(id){const b=book(),d=b.diario.find(x=>x.id===id);
- b.tokens.push({id:uid(),refId:d.id,kind:"creature",name:d.nome,img:d.img,x:50,y:50});save();closeModal();view.tab="tavola";render()}
+function sendToTavolo(id){const b=book(),d=b.diario.find(x=>x.id===id);
+ b.tokens.push({id:uid(),refId:d.id,kind:"creature",name:d.nome,img:d.img,x:50,y:50});save();closeModal();view.tab="tavolo";render()}
 
-function tavola(b){
+function tavolo(b){
  const map=b.maps.find(m=>m.id===b.currentMap);
- let h=`<div id="mapbox">${map?`<img id="mapimg" src="${map.img}">`:`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center" class="small">Nenhum mapa na mesa ainda</div>`}
+ let h=`<div id="mapbox">${map?`<img id="mapimg" src="${map.img}">`:`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center" class="small">Nessuna mappa sul tavolo</div>`}
  ${b.tokens.map(t=>`<div class="token" data-id="${t.id}" style="left:${t.x}%;top:${t.y}%;border-color:${t.color||"#fff"}">${t.img?`<img src="${t.img}">`:""}<span>${esc(t.name)}</span></div>`).join("")}</div>`;
  if(master){
-  h+=`<div class="card"><b>🗺 Mapas</b><div class="row"><button class="btn" onclick="addMap()">+ Subir mapa</button></div>
-  ${b.maps.map(m=>`<div class="row"><button class="${b.currentMap===m.id?"btn":"btn2"}" onclick="book().currentMap='${m.id}';save();render()">${b.currentMap===m.id?"▶ Na mesa: ":""}${esc(m.nome)}</button><button class="btnred" onclick="delMap('${m.id}')">🗑</button></div>`).join("")}</div>
-  <div class="card"><b>♟ Colocar na mesa</b><div class="row">${b.chars.map(c=>`<button class="btn2" onclick="addCharToken('${c.id}')">${esc(c.name)}</button>`).join("")}</div>
-  <p class="small" style="margin-top:10px">Monstros e NPCs entram pelo botão "Mandar pra Tavola" na ficha deles no Diario. Toque duplo num token pra tirar da mesa.</p></div>`;
- }else h+=`<p class="small" style="margin-top:10px">Arraste o token do seu personagem. Escolha quem você é no botão 👤 lá em cima.</p>`;
+  h+=`<div class="card"><b>🗺 Mappe</b><div class="row"><button class="btn" onclick="addMap()">+ Carica mappa</button></div>
+  ${b.maps.map(m=>`<div class="row"><button class="${b.currentMap===m.id?"btn":"btn2"}" onclick="book().currentMap='${m.id}';save();render()">${b.currentMap===m.id?"▶ Sul tavolo: ":""}${esc(m.nome)}</button><button class="btnred" onclick="delMap('${m.id}')">🗑</button></div>`).join("")}</div>
+  <div class="card"><b>♟ Metti sul tavolo</b><div class="row">${b.chars.map(c=>`<button class="btn2" onclick="addCharToken('${c.id}')">${esc(c.name)}</button>`).join("")}</div>
+  <p class="small" style="margin-top:10px">Mostri e PNG entrano dal pulsante "Metti sul Tavolo" nella loro scheda del Diario. Doppio tocco su un token per toglierlo.</p></div>`;
+ }else h+=`<p class="small" style="margin-top:10px">Trascina il token del tuo personaggio.</p>`;
  return h;
 }
-function addMap(){const n=prompt("Nome do mapa");if(!n)return;pickImage(v=>{const b=book();const m={id:uid(),nome:n,img:v};b.maps.push(m);b.currentMap=m.id;save();render()})}
+function addMap(){const n=prompt("Nome della mappa");if(!n)return;pickImage(v=>{const b=book();const m={id:uid(),nome:n,img:v};b.maps.push(m);b.currentMap=m.id;save();render()})}
 function delMap(id){const b=book();b.maps=b.maps.filter(m=>m.id!==id);if(b.currentMap===id)b.currentMap="";save();render()}
 function addCharToken(cid){const b=book(),c=b.chars.find(x=>x.id===cid);
- if(b.tokens.some(t=>t.refId===cid)){alert(c.name+" já tá na mesa");return}
+ if(b.tokens.some(t=>t.refId===cid)){alert(c.name+" è già sul tavolo");return}
  b.tokens.push({id:uid(),refId:cid,kind:"char",name:c.name,img:c.img,color:c.color,x:20+Math.random()*60,y:30+Math.random()*40});save();render()}
 function bindTokens(b){
  document.querySelectorAll(".token").forEach(el=>{
   const t=b.tokens.find(x=>x.id===el.dataset.id);
-  const canMove=master||(t.kind==="char"&&(identity===t.name));
-  el.addEventListener("dblclick",()=>{if(master&&confirm("Tirar "+t.name+" da mesa?")){b.tokens=b.tokens.filter(x=>x.id!==t.id);save();render()}});
+  const canMove=master||(t.kind==="char"&&identity===t.name);
+  el.addEventListener("dblclick",()=>{if(master&&confirm("Togliere "+t.name+" dal tavolo?")){b.tokens=b.tokens.filter(x=>x.id!==t.id);save();render()}});
   if(!canMove)return;
   el.addEventListener("pointerdown",e=>{
    el.setPointerCapture(e.pointerId);
@@ -279,34 +405,34 @@ function bindTokens(b){
 }
 
 function chooseIdentity(){
- if(master){alert("Você é o Mestre, não precisa de personagem");return}
+ if(master){alert("Sei il Master, non ti serve un personaggio");return}
  const names=new Set();S.books.forEach(b=>b.chars.forEach(c=>{names.add(c.name);if(c.player)names.add(c.player)}));
- openModal(`<h2>Quem é você?</h2>${[...names].map(n=>`<div class="row"><button class="${identity===n?"btn":"btn2"}" onclick="identity='${esc(n).replace(/'/g,"\\'")}';localStorage.setItem('identity',identity);closeModal();render()">${esc(n)}</button></div>`).join("")}`);
+ openModal(`<h2>Chi sei?</h2>${[...names].map(n=>`<div class="row"><button class="${identity===n?"btn":"btn2"}" onclick="identity='${esc(n).replace(/'/g,"\\'")}';localStorage.setItem('identity',identity);closeModal();render()">${esc(n)}</button></div>`).join("")}`);
 }
 async function masterToggle(){
  if(master){master=false;sessionStorage.removeItem("master");render();return}
- const pin=prompt("PIN do Mestre");
- if(pin!==S.pin){if(pin!==null)alert("PIN errado");return}
+ const pin=prompt("PIN del Master");
+ if(pin!==S.pin){if(pin!==null)alert("PIN sbagliato");return}
  master=true;sessionStorage.setItem("master","1");
  try{
   const u=firebase.auth().currentUser;
   if(!u||u.isAnonymous){
-   const pass=prompt("Senha do Firebase do mestre ("+MASTER_EMAIL+"), ou cancela se não precisar");
+   const pass=prompt("Password Firebase del Master ("+MASTER_EMAIL+"), o annulla se non serve");
    if(pass)await firebase.auth().signInWithEmailAndPassword(MASTER_EMAIL,pass);
   }
  }catch(e){alert("Login Firebase: "+e.message)}
  render();
 }
-function changePin(){const p=prompt("Novo PIN");if(p){S.pin=p;save();alert("PIN trocado")}}
-function exportBackup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="estante-backup.json";a.click()}
-document.getElementById("backupFile").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{if(confirm("Importar substitui tudo. Continuar?")){S=JSON.parse(t);save();render()}})};
+function changePin(){const p=prompt("Nuovo PIN");if(p){S.pin=p;save();alert("PIN cambiato")}}
+function exportBackup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="libreria-backup.json";a.click()}
+document.getElementById("backupFile").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{if(confirm("Importare sostituisce tutto. Continuare?")){S=JSON.parse(t);normalize();save();render()}})};
 
 let imgCb=null;
 function pickImage(cb){imgCb=cb;document.getElementById("file").click()}
 document.getElementById("file").onchange=e=>{
  const f=e.target.files[0];e.target.value="";if(!f||!imgCb)return;
  const img=new Image();img.onload=()=>{
-  const max=900,sc=Math.min(1,max/Math.max(img.width,img.height));
+  const max=1000,sc=Math.min(1,max/Math.max(img.width,img.height));
   const cv=document.createElement("canvas");cv.width=img.width*sc;cv.height=img.height*sc;
   cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
   imgCb(cv.toDataURL("image/jpeg",0.72));
