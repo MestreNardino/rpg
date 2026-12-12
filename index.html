@@ -57,7 +57,7 @@ label{font-size:13px;color:#cdbb98}
 </style>
 </head>
 <body>
-<div class="top"><b id="title">📚 Estante</b><div><button class="btn2" onclick="chooseIdentity()">👤 <span id="who">Player</span></button> <button class="btn" onclick="masterToggle()" id="masterBtn">🔒 Mestre</button></div></div>
+<div class="top"><b id="title">📚 Estante</b><div><button class="btn2" id="identityBtn" onclick="chooseIdentity()">👤 <span id="who">Player</span></button> <button class="btn" onclick="masterToggle()" id="masterBtn">🔒 Mestre</button></div></div>
 <div class="wrap" id="app">Carregando...</div>
 <input type="file" id="file" accept="image/*" style="display:none">
 <input type="file" id="backupFile" accept=".json" style="display:none">
@@ -96,6 +96,7 @@ ref.onSnapshot(async snap=>{
 function render(){
  document.getElementById("who").textContent=identity||"Player";
  document.getElementById("masterBtn").textContent=master?"🔓 Mestre":"🔒 Mestre";
+ document.getElementById("identityBtn").style.display=master?"none":"";
  if(!S)return;
  if(!view.book)renderShelf(); else renderBook();
 }
@@ -278,6 +279,7 @@ function bindTokens(b){
 }
 
 function chooseIdentity(){
+ if(master){alert("Você é o Mestre, não precisa de personagem");return}
  const names=new Set();S.books.forEach(b=>b.chars.forEach(c=>{names.add(c.name);if(c.player)names.add(c.player)}));
  openModal(`<h2>Quem é você?</h2>${[...names].map(n=>`<div class="row"><button class="${identity===n?"btn":"btn2"}" onclick="identity='${esc(n).replace(/'/g,"\\'")}';localStorage.setItem('identity',identity);closeModal();render()">${esc(n)}</button></div>`).join("")}`);
 }
