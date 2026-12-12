@@ -572,9 +572,11 @@ function giveFromArsenal(id){
 function doGive(id,cid){
  const b=book(),it=b.arsenale.find(x=>x.id===id),c=b.chars.find(x=>x.id===cid);
  if(usedSlots(c)+it.size>PACKS[c.pack]){alert("Non ci sta nello zaino di "+c.name+"!");return}
- const copy=JSON.parse(JSON.stringify(it));copy.id=uid();copy.vazio=false;
- c.itens.push(copy);hist(b,c.name+" ha ricevuto "+it.nome+" dall'arsenale");
- save();closeModal();render();alert(it.nome+" è nello zaino di "+c.name);
+ b.arsenale=b.arsenale.filter(x=>x.id!==id);
+ it.vazio=false;
+ c.itens.push(it);
+ hist(b,c.name+" ha ricevuto "+it.nome+" dall'arsenale");
+ save();closeModal();render();alert(it.nome+" è nello zaino di "+c.name+" e non è più in arsenale");
 }
 function masterRemove(cid,iid){const b=book(),c=b.chars.find(x=>x.id===cid),it=c.itens.find(x=>x.id===iid);
  if(!confirm("Togliere "+it.nome+" dallo zaino di "+c.name+"?"))return;
