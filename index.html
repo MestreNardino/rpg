@@ -935,7 +935,7 @@ function setIniz(id){const e=book().iniziativa.find(x=>x.id===id);const v=+promp
 function delIniz(id){const b=book();const e=b.iniziativa.find(x=>x.id===id);if(e&&e.tokenId){b.inizFora=b.inizFora||[];b.inizFora.push(e.tokenId)}b.iniziativa=b.iniziativa.filter(x=>x.id!==id);if(b.turno===id)b.turno="";save();render()}
 function nextTurn(){const b=book();const list=[...b.iniziativa].sort((a,x)=>(a.pendente?1:0)-(x.pendente?1:0)||x.valore-a.valore);if(!list.length)return;const i=list.findIndex(e=>e.id===b.turno);b.turno=list[(i+1)%list.length].id;save();render()}
   if(fora.length)h+=`<p class="small" style="margin-top:10px">Entrati dopo:</p><div class="row">${fora.map(t=>`<button class="btn2" onclick="addInizToken('${t.id}')">${esc(t.name)}</button>`).join("")}</div>`;
- }
+ 
  return h+"</div>";
 }
 function startCombat(){
@@ -966,7 +966,6 @@ function addInizToken(tid){const b=book(),t=b.tokens.find(x=>x.id===tid);const v
 function addInizManual(){const b=book();const n=prompt("Nome");if(!n)return;const v=+prompt("Iniziativa di "+n);if(isNaN(v))return;b.iniziativa.push({id:uid(),tokenId:"",name:n,img:"",valore:v});save();render()}
 function setIniz(id){const e=book().iniziativa.find(x=>x.id===id);const v=+prompt("Iniziativa di "+e.name,e.valore);if(isNaN(v))return;e.valore=v;save();render()}
 function delIniz(id){const b=book();b.iniziativa=b.iniziativa.filter(x=>x.id!==id);if(b.turno===id)b.turno="";save();render()}
-function nextTurn(){const b=book();const list=[...b.iniziativa].sort((a,x)=>x.valore-a.valore);if(!list.length)return;const i=list.findIndex(e=>e.id===b.turno);b.turno=list[(i+1)%list.length].id;save();render()}
  function addMap(){const n=prompt("Nome della mappa");if(!n)return;pickImage(v=>{const b=book();const m={id:uid(),nome:n,img:v};b.maps.push(m);b.currentMap=m.id;save();render()})}
 function delMap(id){const b=book();b.maps=b.maps.filter(m=>m.id!==id);if(b.currentMap===id)b.currentMap="";save();render()}
 function addCharToken(cid){const b=book(),c=b.chars.find(x=>x.id===cid);
