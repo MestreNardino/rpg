@@ -355,7 +355,7 @@ function getChar(b){return b.chars.find(c=>c.id===view.char)}
 function usedSlots(c){return c.itens.reduce((s,it)=>s+(+it.size||1),0)}
  let organize=false,selectedMove=null;
 function itemShape(it){const s=Math.max(1,Math.min(4,+it.size||1));return it.vertical?{w:1,h:s}:{w:s,h:1}}
-function posCells(it,pos,cap){const sh=itemShape(it),col=pos%5,row=Math.floor(pos/5);if(col+sh.w>5)return null;const out=[];for(let y=0;y<sh.h;y++)for(let x=0;x<sh.w;x++){const i=(row+y)*5+col+x;if(i>=cap)return null;out.push(i)}return out}
+function posCells(it,pos,cap){if(pos<0)return null;const sh=itemShape(it),col=pos%5,row=Math.floor(pos/5);if(col+sh.w>5)return null;const out=[];for(let y=0;y<sh.h;y++)for(let x=0;x<sh.w;x++){const i=(row+y)*5+col+x;if(i>=cap)return null;out.push(i)}return out}
 function firstFit(c,it){const cap=PACKS[c.pack],occ=new Set();c.itens.forEach(x=>{if(x!==it)(posCells(x,x.pos,cap)||[]).forEach(i=>occ.add(i))});for(let p=0;p<cap;p++){const cells=posCells(it,p,cap);if(cells&&cells.every(i=>!occ.has(i)))return p}return -1}
 function ensurePositions(c){const cap=PACKS[c.pack],occ=new Set();c.itens.forEach(it=>{let cells=posCells(it,it.pos,cap);if(!cells||cells.some(i=>occ.has(i))){it.pos=firstFit(c,it);cells=posCells(it,it.pos,cap)||[]}cells.forEach(i=>occ.add(i))})}
 function autoVertical(id,img){const c=getChar(book());if(!c)return;const it=c.itens.find(x=>x.id===id);if(!it||it.vertical!==null||it.size<2)return;it.vertical=img.naturalHeight>img.naturalWidth*1.15;ensurePositions(c);save();render()}
@@ -639,7 +639,7 @@ function readItemForm(base){
 function addItem(){itemForm(null,"saveNewItem()")}
 function saveNewItem(){
  const c=getChar(book());const it=readItemForm(null);
- it.pos=firstFit(c,it);if(it.pos<0){alert("Non ci sta! Non c'è spazio libero in fila, organizza lo zaino.");return} {alert("Non ci sta! Zaino pieno.");return}
+  it.pos=firstFit(c,it);if(it.pos<0){alert("Non ci sta! Non c'è spazio libero in fila, organizza lo zaino.");return}
  c.itens.push(it);save();closeModal();render();
 }
 function editItemForm(where,key){itemForm(findItem(where,key),"saveEditItem('"+where+"','"+key+"')")}
@@ -724,7 +724,7 @@ function giveFromArsenal(id){
 }
 function doGive(id,cid){
  const b=book(),it=b.arsenale.find(x=>x.id===id),c=b.chars.find(x=>x.id===cid);
- it.pos=firstFit(c,it);if(it.pos<0){alert("Non ci sta nello zaino di "+c.name+"!");return}+c.name+"!");return}
+  it.pos=firstFit(c,it);if(it.pos<0){alert("Non ci sta nello zaino di "+c.name+"!");return}
  b.arsenale=b.arsenale.filter(x=>x.id!==id);
  it.vazio=false;
  c.itens.push(it);
