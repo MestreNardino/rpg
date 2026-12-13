@@ -789,7 +789,6 @@ function diario(b){
 }
 function addEntry(cat){const b=book();cat=cat||view.cat;const d={id:uid(),cat,nome:"Nuovo",desc:"",img:"",revelado:false,luogo:(view.place&&cat!=="Luoghi")?view.place:"",mappa:"",ficha:{hp:10,hpMax:10,armadura:10,difesa:0,ataques:"",habilidades:"",loot:"",fraquezas:"",notas:""}};b.diario.unshift(d);save();editEntry(d.id)}
 function putMapOnTable(id){const b=book(),d=b.diario.find(x=>x.id===id);if(!d||!d.mappa)return;b.currentMap=d.mappa;save();closeModal();view.tab="tavolo";render()}
-function addEntry(){const b=book();const d={id:uid(),cat:view.cat,nome:"Nuovo",desc:"",img:"",revelado:false,ficha:{hp:10,hpMax:10,armadura:10,difesa:0,ataques:"",habilidades:"",loot:"",fraquezas:"",notas:""}};b.diario.unshift(d);save();editEntry(d.id)}
 function openEntry(id){
  const b=book(),d=b.diario.find(x=>x.id===id);if(!d)return;
  const isCreature=d.cat==="Mostri"||d.cat==="PNG";
