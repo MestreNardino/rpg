@@ -934,38 +934,6 @@ function addInizManual(){const b=book();const n=prompt("Nome");if(!n)return;cons
 function setIniz(id){const e=book().iniziativa.find(x=>x.id===id);const v=+prompt("Iniziativa di "+e.name,e.pendente?"":e.valore);if(isNaN(v))return;e.valore=v;e.pendente=false;save();render()}
 function delIniz(id){const b=book();const e=b.iniziativa.find(x=>x.id===id);if(e&&e.tokenId){b.inizFora=b.inizFora||[];b.inizFora.push(e.tokenId)}b.iniziativa=b.iniziativa.filter(x=>x.id!==id);if(b.turno===id)b.turno="";save();render()}
 function nextTurn(){const b=book();const list=[...b.iniziativa].sort((a,x)=>(a.pendente?1:0)-(x.pendente?1:0)||x.valore-a.valore);if(!list.length)return;const i=list.findIndex(e=>e.id===b.turno);b.turno=list[(i+1)%list.length].id;save();render()}
-  if(fora.length)h+=`<p class="small" style="margin-top:10px">Entrati dopo:</p><div class="row">${fora.map(t=>`<button class="btn2" onclick="addInizToken('${t.id}')">${esc(t.name)}</button>`).join("")}</div>`;
- 
- return h+"</div>";
-}
-function startCombat(){
- const b=book();
- if(!b.tokens.length){alert("Nessun token sul tavolo.");return}
- modal(`<h2>⚔️ Iniziativa</h2><p class="small">Scrivi il numero di ognuno. Chi lascia vuoto resta fuori dal combattimento.</p>
- ${b.tokens.map(t=>`<div class="row" style="align-items:center">
- ${t.img&&!t.img.startsWith("img:")?`<img src="${t.img}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 44px">`:`<span style="flex:0 0 44px;text-align:center;font-size:26px">${t.kind==="char"?"🧙":"👹"}</span>`}
- <span style="flex:2"><b>${esc(t.name)}</b></span>
- <input id="inz_${t.id}" type="number" inputmode="numeric" placeholder="🎲" style="flex:0 0 90px;text-align:center;font-size:20px">
- </div>`).join("")}
- <div class="row"><button class="btn" onclick="confirmCombat()">⚔️ Combatti!</button><button class="btn2" onclick="closeModal()">Annulla</button></div>`);
-}
-function confirmCombat(){
- const b=book();
- b.iniziativa=b.tokens.map(t=>{
-  const el=document.getElementById("inz_"+t.id);
-  const v=el&&el.value!==""?+el.value:null;
-  return v===null||isNaN(v)?null:{id:uid(),tokenId:t.id,name:t.name,img:t.img,valore:v};
- }).filter(Boolean);
- if(!b.iniziativa.length){alert("Scrivi almeno un numero.");return}
- b.combate=true;
- b.turno=[...b.iniziativa].sort((a,x)=>x.valore-a.valore)[0].id;
- save();closeModal();render();
-}
-function endCombat(){if(!confirm("Finire il combattimento? L'iniziativa si azzera."))return;const b=book();b.combate=false;b.iniziativa=[];b.turno="";save();render()}
-function addInizToken(tid){const b=book(),t=b.tokens.find(x=>x.id===tid);const v=+prompt("Iniziativa di "+t.name);if(isNaN(v))return;b.iniziativa.push({id:uid(),tokenId:tid,name:t.name,img:t.img,valore:v});save();render()}
-function addInizManual(){const b=book();const n=prompt("Nome");if(!n)return;const v=+prompt("Iniziativa di "+n);if(isNaN(v))return;b.iniziativa.push({id:uid(),tokenId:"",name:n,img:"",valore:v});save();render()}
-function setIniz(id){const e=book().iniziativa.find(x=>x.id===id);const v=+prompt("Iniziativa di "+e.name,e.valore);if(isNaN(v))return;e.valore=v;save();render()}
-function delIniz(id){const b=book();b.iniziativa=b.iniziativa.filter(x=>x.id!==id);if(b.turno===id)b.turno="";save();render()}
  function addMap(){const n=prompt("Nome della mappa");if(!n)return;pickImage(v=>{const b=book();const m={id:uid(),nome:n,img:v};b.maps.push(m);b.currentMap=m.id;save();render()})}
 function delMap(id){const b=book();b.maps=b.maps.filter(m=>m.id!==id);if(b.currentMap===id)b.currentMap="";save();render()}
 function addCharToken(cid){const b=book(),c=b.chars.find(x=>x.id===cid);
