@@ -57,7 +57,7 @@ label{font-size:13px;color:#cdbb98}
 .hiddenTag{color:#ff9c9c;font-size:12px}
 .portrait{width:100%;height:340px;object-fit:contain;background:radial-gradient(circle at 50% 30%,#3a2a18,#100b06);border:2px solid #a97c3f;border-radius:16px}
 .noportrait{width:100%;height:340px;display:flex;align-items:center;justify-content:center;font-size:90px;background:radial-gradient(circle at 50% 30%,#3a2a18,#100b06);border:2px solid #a97c3f;border-radius:16px}
-.equiprow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.equiprow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .eqslot{border:1px solid #6b4e2e;border-radius:10px;background:rgba(0,0,0,.35);padding:5px;text-align:center;min-height:96px}
 .eqslot.full{border-color:#a97c3f;background:#3a2a18;cursor:pointer}
 .eqslot img{width:100%;height:64px;object-fit:cover;border-radius:6px;display:block}
@@ -115,8 +115,8 @@ let S=null,saveTimer=null,tempImg="",tempImgVuota="",prevLevels=null,prevAch=nul
 const ATTRS=["FOR","DES","COS","INT","SAG","CAR"];
 const STATUSES=["Avvelenato","Stordito","Spaventato","Affascinato","Paralizzato","Accecato","Assordato","Trattenuto","Prono","Invisibile","Incappucciato","Concentrazione"];
 const PACKS={piccolo:14,medio:20,grande:30};
-const EQUIP=[["elmo","👑 Elmo"],["corazza","👕 Corazza"],["pantaloni","👖 Pantaloni"],["stivali","🥾 Stivali"],["arma","⚔️ Arma"]];
-const TIPI={comune:"🎁 Oggetto comune",elmo:"👑 Elmo",corazza:"👕 Corazza",pantaloni:"👖 Pantaloni",stivali:"🥾 Stivali",arma:"⚔️ Arma",pozione:"🧪 Pozione"};
+const EQUIP=[["elmo","👑 Elmo"],["corazza","👕 Corazza"],["pantaloni","👖 Pantaloni"],["stivali","👢 Stivali"],["arma","⚔️ Arma"],["secondaria","✋ Secondaria"]];
+const TIPI={comune:"🎁 Oggetto comune",elmo:"👑 Elmo",corazza:"👕 Corazza",pantaloni:"👖 Pantaloni",stivali:"👢 Stivali",arma:"⚔️ Arma",scudo:"✋ Scudo",pozione:"🧪 Pozione"};
 const ELEMENTI={Fuoco:"🔥",Acqua:"💧",Terra:"🪨",Aria:"🌪",Fulmine:"⚡",Ghiaccio:"❄️",Luce:"☀️",Ombra:"🌑",Veleno:"☠️"};
 const CATS=["Mostri","Armi","Oggetti","Luoghi","PNG","Abilità"];
 const CAT_ICON={Mostri:"👹",Armi:"⚔️",Oggetti:"🎁",Luoghi:"🏰",PNG:"🧑",Abilità:"✨"};
@@ -323,7 +323,7 @@ function charList(b){
  let h=`<div class="grid">${b.chars.map(c=>`<div class="card char" onclick="view.char='${c.id}';render()" style="border-top:5px solid ${c.color}">
  ${c.img&&!c.img.startsWith("img:")?`<img class="avatar" src="${c.img}">`:`<div class="noimg">🧙</div>`}
  <h3 style="margin-top:8px">${esc(c.name)}</h3><p class="small">${esc(c.classe||"Classe da compilare")} · Livello ${c.nivel}</p>
- <p class="small">❤️ ${c.hp}/${c.hpMax} &nbsp; 🔮 ${c.mp}/${c.mpMax} &nbsp; 🛡 CA ${c.armadura} &nbsp; 🪙 ${c.ouro||0}</p></div>`).join("")}</div>`;
+ <p class="small">❤️ ${c.hp}/${c.hpMax} &nbsp; 🔮 ${c.mp}/${c.mpMax} &nbsp; 🛡 CA ${c.armadura} &nbsp; 💰 ${c.ouro||0}</p></div>`).join("")}</div>`;
  if(!b.chars.length)h+=`<div class="card"><p class="small">Libro vuoto. Crea i personaggi o portali da un altro libro.</p></div>`;
  if(master)h+=`<div class="row"><button class="btn" onclick="addChar()">+ Personaggio nuovo</button><button class="btn2" onclick="importChar()">📥 Porta da un altro libro</button></div>
  ${b.chars.length?`<div class="row"><button class="btnred" onclick="clearChars()">🗑 Svuota tutti i personaggi</button></div>`:""}`;
@@ -368,12 +368,12 @@ function charSheet(b){
  <p class="small" style="text-align:center">${esc(c.classe)} · ${esc(c.race)} · Livello ${c.nivel}</p>
  <p class="small" style="text-align:center">⭐ XP ${c.xp}/${xpNeed(c.nivel)}</p>
  <div class="bar xp"><i style="width:${pct(c.xp,xpNeed(c.nivel))}%"></i></div>
- ${master?`<div class="row"><button class="btn" onclick="giveCharXP()">⭐ Dai XP</button><button class="btn" onclick="changeGold()">🪙 Oro +/−</button></div>`:""}
+ ${master?`<div class="row"><button class="btn" onclick="giveCharXP()">⭐ Dai XP</button><button class="btn" onclick="changeGold()">💰 Oro +/−</button></div>`:""}
  <div style="margin-top:12px">
   ${c.img&&!c.img.startsWith("img:")?`<img class="portrait" src="${c.img}">`:`<div class="noportrait">🧙</div>`}
   ${master?`<div class="row"><button class="btn2" onclick="pickImage(v=>{getChar(book()).img=v;save();render()})">🖼 Foto corpo intero</button></div>`:""}
   <div class="equiprow">${EQUIP.map(e=>{const it=c.equip[e[0]];
-   if(!it)return `<div class="eqslot"><div class="lb">${e[1]}</div><div class="ic">·</div><div class="nm" style="color:#888">Vuoto</div></div>`;
+      if(!it){const locked=e[0]==="secondaria"&&c.equip.arma&&c.equip.arma.mani>1;return `<div class="eqslot"><div class="lb">${e[1]}</div><div class="ic">${locked?"🔒":"·"}</div><div class="nm" style="color:#888">${locked?"2 mani":"Vuoto"}</div></div>`}
    const im=itemImg(it);
    return `<div class="eqslot full" onclick="openEquipItem('${e[0]}')"><div class="lb">${e[1]}</div>${im&&!im.startsWith("img:")?`<img src="${im}">`:`<div class="ic">${e[1].split(" ")[0]}</div>`}<div class="nm">${esc(it.nome)}</div></div>`}).join("")}
   </div>
@@ -382,7 +382,7 @@ function charSheet(b){
  <div style="margin-top:14px">
  <span class="chip">❤️ HP ${c.hp}/${c.hpMax}</span><span class="chip">🔮 Mana ${c.mp}/${c.mpMax}</span>
  <span class="chip">🛡 CA ${c.armadura}</span><span class="chip">🧱 Difesa ${c.difesa}</span>
- <span class="chip">🪙 Oro ${c.ouro||0}</span>
+ <span class="chip">💰 Oro ${c.ouro||0}</span>
  <span class="chip">🎒 Zaino ${c.pack} ${used}/${cap}</span>
  <div class="bar hp"><i style="width:${pct(c.hp,c.hpMax)}%"></i></div>
  <div class="bar mp"><i style="width:${pct(c.mp,c.mpMax)}%"></i></div></div>
@@ -451,7 +451,9 @@ function openPackItem(id){
  const c=getChar(book()),it=c.itens.find(x=>x.id===id);if(!it)return;
  const mine=master||identity===c.name||identity===c.player;
  let a=`<div class="row">`;
- if(mine&&EQUIP.some(e=>e[0]===it.tipo))a+=`<button class="btn" onclick="closeModal();equipItem('${it.id}')">🎽 Equipaggia</button>`;
+  if(mine&&it.tipo==="arma"&&it.mani>1)a+=`<button class="btn" onclick="closeModal();equipItem('${it.id}')">🎽 Equipaggia (2 mani)</button>`;
+ else if(mine&&it.tipo==="arma")a+=`<button class="btn" onclick="closeModal();equipItem('${it.id}','arma')">⚔️ Principale</button><button class="btn" onclick="closeModal();equipItem('${it.id}','secondaria')">✋ Secondaria</button>`;
+ else if(mine&&(it.tipo==="scudo"||EQUIP.some(e=>e[0]===it.tipo)))a+=`<button class="btn" onclick="closeModal();equipItem('${it.id}')">🎽 Equipaggia</button>`;
  if(mine&&it.tipo==="pozione"&&!it.vazio)a+=`<button class="btn" onclick="closeModal();useItem('${it.id}')">🧪 Usa</button>`;
  if(master&&it.tipo==="pozione")a+=`<button class="btn2" onclick="closeModal();refillItem('${it.id}')">Riempi</button>`;
  if(master&&it.tipo!=="comune"&&it.tipo!=="pozione")a+=`<button class="btn2" onclick="giveItemXP('pack','${it.id}')">⭐ XP</button><button class="btn2" onclick="editElements('pack','${it.id}')">🔥 Elemento</button>`;
@@ -488,11 +490,19 @@ function editElements(where,key){const it=findItem(where,key);
  ${Object.keys(ELEMENTI).map(e=>`<button class="${it.elementi.includes(e)?"btn":"btn2"}" onclick="toggleElement('${where}','${key}','${e}')">${ELEMENTI[e]} ${e}</button>`).join("")}
  </div><div class="row"><button class="btn2" onclick="closeModal()">Chiudi</button></div>`)}
 function toggleElement(where,key,e){const it=findItem(where,key);it.elementi=it.elementi.includes(e)?[]:[e];save();render();editElements(where,key)}
-function equipItem(id){
- const b=book(),c=getChar(b),it=c.itens.find(x=>x.id===id);const slot=it.tipo;
- const old=c.equip[slot];
- if(old&&usedSlots(c)-it.size+old.size>PACKS[c.pack]){alert("Lo zaino è pieno, non puoi scambiare!");return}
- c.itens=c.itens.filter(x=>x.id!==id);if(old)c.itens.push(old);
+function equipItem(id,dest){
+ const b=book(),c=getChar(b),it=c.itens.find(x=>x.id===id);
+ const slot=dest||(it.tipo==="scudo"?"secondaria":it.tipo);
+ if(slot==="secondaria"&&!(it.tipo==="scudo"||(it.tipo==="arma"&&it.mani===1))){alert("Nella mano secondaria va solo uno scudo o un'arma a una mano!");return}
+ if(slot==="secondaria"&&c.equip.arma&&c.equip.arma.mani>1){alert("Le mani sono occupate dall'arma a due mani!");return}
+ const displaced=[];
+ if(c.equip[slot])displaced.push(c.equip[slot]);
+ if(slot==="arma"&&it.mani>1&&c.equip.secondaria)displaced.push(c.equip.secondaria);
+ const back=displaced.reduce((s,x)=>s+x.size,0);
+ if(usedSlots(c)-it.size+back>PACKS[c.pack]){alert("Lo zaino è pieno, non puoi scambiare!");return}
+ c.itens=c.itens.filter(x=>x.id!==id);
+ displaced.forEach(x=>c.itens.push(x));
+ if(slot==="arma"&&it.mani>1)delete c.equip.secondaria;
  c.equip[slot]=it;hist(b,c.name+" ha equipaggiato "+it.nome);save();render();
 }
 function unequip(slot){
@@ -676,7 +686,7 @@ function arsenale(b){
  <button class="btn2" onclick="editArsenal('${it.id}')">✏️</button>
  <button class="btnred" onclick="delArsenal('${it.id}')">Elimina</button></div></div>`}).join(""):'<div class="card"><p class="small">Arsenale vuoto.</p></div>';
  h+=`<div class="card"><h2>🎒 Zaini dei giocatori</h2><p class="small">Qui togli o riprendi in arsenale quello che buttano via, perdono o rompono.</p>
- ${b.chars.map(c=>`<h3 style="margin-top:12px">${esc(c.name)} <span class="small">zaino ${c.pack} ${usedSlots(c)}/${PACKS[c.pack]} · 🪙 ${c.ouro||0}</span></h3>
+ ${b.chars.map(c=>`<h3 style="margin-top:12px">${esc(c.name)} <span class="small">zaino ${c.pack} ${usedSlots(c)}/${PACKS[c.pack]} · 💰 ${c.ouro||0}</span></h3>
  ${c.itens.length?c.itens.map(it=>`<div class="row"><span style="flex:2">${esc(it.nome)} <span class="small">(${it.size} spazi${it.vazio?", vuota":""})</span></span><button class="btn2" onclick="sendToArsenal('${c.id}','${it.id}')">🏹 Arsenale</button><button class="btnred" onclick="masterRemove('${c.id}','${it.id}')">Togli</button></div>`).join(""):'<p class="small">Vuoto</p>'}
  ${EQUIP.filter(e=>c.equip[e[0]]).map(e=>`<div class="row"><span style="flex:2">${e[1]}: ${esc(c.equip[e[0]].nome)}</span><button class="btn2" onclick="sendEquipToArsenal('${c.id}','${e[0]}')">🏹 Arsenale</button><button class="btnred" onclick="masterRemoveEquip('${c.id}','${e[0]}')">Togli</button></div>`).join("")}`).join("")}
  </div>`;
