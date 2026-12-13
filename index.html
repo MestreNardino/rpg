@@ -736,7 +736,7 @@ function bindTokens(b){
 }
 function chooseIdentity(){
  if(master){alert("Sei il Master, non ti serve un personaggio");return}
- const names=new Set();S.books.forEach(b=>b.chars.forEach(c=>{names.add(c.name);if(c.player)names.add(c.player)}));
+ const names=new Set();(view.book?[book()]:S.books.filter(b=>!b.locked)).forEach(b=>b.chars.forEach(c=>{names.add(c.name);if(c.player)names.add(c.player)}));
  openModal(`<h2>Chi sei?</h2>${[...names].map(n=>`<div class="row"><button class="${identity===n?"btn":"btn2"}" onclick="identity='${esc(n).replace(/'/g,"\\'")}';localStorage.setItem('identity',identity);closeModal();render()">${esc(n)}</button></div>`).join("")}`);
 }
 async function masterToggle(){
