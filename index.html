@@ -84,6 +84,14 @@ label{font-size:13px;color:#cdbb98}
 @keyframes celeSpin{from{transform:rotate(-30deg) scale(.5)}to{transform:rotate(0) scale(1)}}
 .spark{position:absolute;font-size:26px;animation:sparkFly 2.4s ease-out forwards;z-index:1}
 @keyframes sparkFly{from{transform:translateY(20vh) scale(.5);opacity:1}to{transform:translateY(-60vh) scale(1.4) rotate(180deg);opacity:0}}
+.equiprow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.eqslot{border:1px solid #6b4e2e;border-radius:10px;background:rgba(0,0,0,.35);padding:5px;text-align:center;min-height:86px}
+.eqslot.full{border-color:#a97c3f;background:#3a2a18;cursor:pointer}
+.eqslot img{width:100%;height:46px;object-fit:contain;background:#0d0a07;border-radius:6px}
+.eqslot .ic{font-size:26px;height:46px;display:flex;align-items:center;justify-content:center}
+.eqslot .lb{font-size:9px;color:#cdbb98;text-transform:uppercase;letter-spacing:1px}
+.eqslot .nm{font-size:11px;font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell.full{cursor:pointer}
 </style>
 </head>
 <body>
@@ -325,19 +333,14 @@ function charSheet(b){
  <p class="small" style="text-align:center">⭐ XP ${c.xp}/${xpNeed(c.nivel)}</p>
  <div class="bar xp"><i style="width:${pct(c.xp,xpNeed(c.nivel))}%"></i></div>
  ${master?`<div class="row"><button class="btn" onclick="giveCharXP()">⭐ Dai XP</button><button class="btn" onclick="changeGold()">🪙 Oro +/−</button></div>`:""}
- <div class="bodygrid" style="margin-top:12px">
-  <div>${c.img?`<img class="portrait" src="${c.img}">`:`<div class="noportrait">🧙</div>`}
-  ${master?`<div class="row"><button class="btn2" onclick="pickImage(v=>{getChar(book()).img=v;save();render()})">🖼 Foto corpo intero</button></div>`:""}</div>
-  <div><b>🎽 Equipaggiamento</b><div style="height:8px"></div>
-  ${EQUIP.map(e=>{const it=c.equip[e[0]];
-   if(!it)return `<div class="slot"><b>${e[1]}</b><div class="small">Vuoto, equipaggia dallo zaino</div></div>`;
-   return `<div class="slot"><b>${e[1]}</b>${itemImg(it)?`<img src="${itemImg(it)}">`:""}<div><b style="color:#f3e9d2;text-transform:none;font-size:15px">${esc(it.nome)}</b></div>
-   <div>${itemBadges(it)}</div>${it.desc?`<div class="small">${esc(it.desc)}</div>`:""}${it.abilita?`<div class="small">✨ ${esc(it.abilita)}</div>`:""}
-   <div class="bar xp" style="height:9px"><i style="width:${pct(it.xp,xpNeed(it.livello))}%"></i></div>
-   <div class="row">${mine?`<button class="btn2" onclick="unequip('${e[0]}')">Togli</button>`:""}
-   ${master?`<button class="btn2" onclick="giveItemXP('equip','${e[0]}')">⭐ XP</button><button class="btn2" onclick="editElements('equip','${e[0]}')">🔥 Elemento</button>`:""}</div>
-   ${master?`<div class="row"><button class="btn2" onclick="sendEquipToArsenal('${c.id}','${e[0]}')">🏹 In arsenale</button></div>`:""}</div>`}).join("")}
+ <div style="margin-top:12px">
+  ${c.img?`<img class="portrait" src="${c.img}" style="height:340px">`:`<div class="noportrait" style="height:340px">🧙</div>`}
+  ${master?`<div class="row"><button class="btn2" onclick="pickImage(v=>{getChar(book()).img=v;save();render()})">🖼 Foto corpo intero</button></div>`:""}
+  <div class="equiprow">${EQUIP.map(e=>{const it=c.equip[e[0]];
+   if(!it)return `<div class="eqslot"><div class="lb">${e[1]}</div><div class="ic">·</div><div class="nm" style="color:#888">Vuoto</div></div>`;
+   return `<div class="eqslot full" onclick="openEquipItem('${e[0]}')"><div class="lb">${e[1]}</div>${itemImg(it)?`<img src="${itemImg(it)}">`:`<div class="ic">${e[1].split(" ")[0]}</div>`}<div class="nm">${esc(it.nome)}</div></div>`}).join("")}
   </div>
+  <p class="small" style="text-align:center;margin-top:4px">Tocca un equipaggiamento per i dettagli</p>
  </div>
  <div style="margin-top:14px">
  <span class="chip">❤️ HP ${c.hp}/${c.hpMax}</span><span class="chip">🔮 Mana ${c.mp}/${c.mpMax}</span>
@@ -375,7 +378,7 @@ function charSheet(b){
  let cells="",idx=0;
  c.itens.forEach(it=>{
   const span=Math.min(it.size,5);
-  cells+=`<div class="cell full ${span>1?"wide":""}" style="grid-column:span ${span};${span>1?"aspect-ratio:"+span+"/1":""}">
+  cells+=`<div class="cell full ${span>1?"wide":""}" onclick="openPackItem('${it.id}')" style="grid-column:span ${span};${span>1?"aspect-ratio:"+span+"/1":""}">
   ${itemImg(it)?`<img src="${itemImg(it)}">`:`<span>${it.tipo==="pozione"?(it.vazio?"🫙":"🧪"):(TIPI[it.tipo]||"🎁").split(" ")[0]}</span>`}
   <div class="tag">${esc(it.nome)}</div></div>`;
   idx+=it.size;
@@ -383,21 +386,8 @@ function charSheet(b){
  while(idx<cap){cells+=`<div class="cell"></div>`;idx++}
  h+=`<div class="card"><h2>🎒 Zaino ${c.pack} · ${used}/${cap} spazi</h2>
  <div class="packgrid">${cells}</div>
- ${c.itens.length?c.itens.map(it=>`<div class="card">
- ${itemImg(it)?`<img class="itemimg" src="${itemImg(it)}">`:""}
- <b>${esc(it.nome)}</b> <span class="small">(${TIPI[it.tipo]} · ${it.size} ${it.size>1?"spazi":"spazio"})</span>
- <div>${itemBadges(it)}</div>
- <p class="small">${esc(it.desc)} ${it.vazio?"(fiaschetta vuota)":""}</p>
- ${it.abilita?`<p class="small">✨ Abilità: ${esc(it.abilita)}</p>`:""}
- <div class="row">
- ${mine&&EQUIP.some(e=>e[0]===it.tipo)?`<button class="btn" onclick="equipItem('${it.id}')">🎽 Equipaggia</button>`:""}
- ${mine&&it.tipo==="pozione"&&!it.vazio?`<button class="btn" onclick="useItem('${it.id}')">Usa</button>`:""}
- ${master&&it.tipo==="pozione"?`<button class="btn2" onclick="refillItem('${it.id}')">Riempi</button>`:""}
- ${master&&it.tipo!=="comune"&&it.tipo!=="pozione"?`<button class="btn2" onclick="giveItemXP('pack','${it.id}')">⭐ XP</button><button class="btn2" onclick="editElements('pack','${it.id}')">🔥 Elemento</button>`:""}
- </div>
- ${master?`<div class="row"><button class="btn2" onclick="sendToArsenal('${c.id}','${it.id}')">🏹 In arsenale</button><button class="btn2" onclick="editItemForm('pack','${it.id}')">✏️</button><button class="btnred" onclick="delItem('${it.id}')">Rimuovi</button></div>`:""}
- </div>`).join(""):'<p class="small">Zaino vuoto.</p>'}
- ${master?`<button class="btn" onclick="addItem()">+ Oggetto</button>`:""}</div>`;
+ <p class="small">Tocca un oggetto per usarlo o equipaggiarlo.</p>
+ ${master?`<div class="row"><button class="btn" onclick="addItem()">+ Oggetto</button></div>`:""}</div>`;
 
  const myAch=(b.conquistas||[]).filter(a=>a.donos.includes(c.id));
  const lockedAch=(b.conquistas||[]).filter(a=>!a.donos.includes(c.id)&&!a.oculta);
@@ -407,6 +397,39 @@ function charSheet(b){
 
  if(master)h+=`<div class="card"><h2>🤫 Note segrete</h2><textarea id="notes" rows="4">${esc(c.notas)}</textarea><button class="btn" onclick="getChar(book()).notas=notes.value;save();alert('Salvato')">Salva note</button></div>`;
  return h;
+}
+function itemModal(it,actions){
+ openModal(`${itemImg(it)?`<img class="itemimg" style="height:220px" src="${itemImg(it)}">`:`<div style="font-size:70px;text-align:center">${(TIPI[it.tipo]||"🎁").split(" ")[0]}</div>`}
+ <h2 style="margin-top:10px">${esc(it.nome)}</h2>
+ <p class="small">${TIPI[it.tipo]} · ${it.size} ${it.size>1?"spazi":"spazio"}${it.vazio?" · fiaschetta vuota":""}</p>
+ <div>${itemBadges(it)}</div>
+ ${it.desc?`<p style="margin-top:8px">${esc(it.desc)}</p>`:""}
+ ${it.abilita?`<p class="small" style="margin-top:6px">✨ Abilità: ${esc(it.abilita)}</p>`:""}
+ ${it.tipo!=="comune"&&it.tipo!=="pozione"?`<div class="bar xp" style="margin-top:10px"><i style="width:${pct(it.xp,xpNeed(it.livello))}%"></i></div>`:""}
+ ${actions}
+ <div class="row"><button class="btn2" onclick="closeModal()">Chiudi</button></div>`);
+}
+function openPackItem(id){
+ const c=getChar(book()),it=c.itens.find(x=>x.id===id);if(!it)return;
+ const mine=master||identity===c.name||identity===c.player;
+ let a=`<div class="row">`;
+ if(mine&&EQUIP.some(e=>e[0]===it.tipo))a+=`<button class="btn" onclick="closeModal();equipItem('${it.id}')">🎽 Equipaggia</button>`;
+ if(mine&&it.tipo==="pozione"&&!it.vazio)a+=`<button class="btn" onclick="closeModal();useItem('${it.id}')">🧪 Usa</button>`;
+ if(master&&it.tipo==="pozione")a+=`<button class="btn2" onclick="closeModal();refillItem('${it.id}')">Riempi</button>`;
+ if(master&&it.tipo!=="comune"&&it.tipo!=="pozione")a+=`<button class="btn2" onclick="giveItemXP('pack','${it.id}')">⭐ XP</button><button class="btn2" onclick="editElements('pack','${it.id}')">🔥 Elemento</button>`;
+ a+=`</div>`;
+ if(master)a+=`<div class="row"><button class="btn2" onclick="closeModal();sendToArsenal('${c.id}','${it.id}')">🏹 In arsenale</button><button class="btn2" onclick="editItemForm('pack','${it.id}')">✏️ Modifica</button><button class="btnred" onclick="closeModal();delItem('${it.id}')">Rimuovi</button></div>`;
+ itemModal(it,a);
+}
+function openEquipItem(slot){
+ const c=getChar(book()),it=c.equip[slot];if(!it)return;
+ const mine=master||identity===c.name||identity===c.player;
+ let a=`<div class="row">`;
+ if(mine)a+=`<button class="btn" onclick="closeModal();unequip('${slot}')">🎒 Togli, nello zaino</button>`;
+ if(master)a+=`<button class="btn2" onclick="giveItemXP('equip','${slot}')">⭐ XP</button><button class="btn2" onclick="editElements('equip','${slot}')">🔥 Elemento</button>`;
+ a+=`</div>`;
+ if(master)a+=`<div class="row"><button class="btn2" onclick="closeModal();sendEquipToArsenal('${c.id}','${slot}')">🏹 In arsenale</button><button class="btn2" onclick="editItemForm('equip','${slot}')">✏️ Modifica</button></div>`;
+ itemModal(it,a);
 }
 function toggleStatus(s){const c=getChar(book());c.status=c.status.includes(s)?c.status.filter(x=>x!==s):[...c.status,s];save();render()}
 function attrChange(a,d){const c=getChar(book());c.attrs[a]=Math.max(1,Math.min(30,c.attrs[a]+d));save();render()}
