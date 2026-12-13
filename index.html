@@ -184,7 +184,7 @@ async function persist(){
   if(v.indexOf(";base64,")>0){
     const id=imgHash(v);
     imgCache[id]=v;
-    if(!imgUploaded.has(id)){imgUploaded.add(id);writes.push(db.collection("immagini_v1").doc(id).set({data:v}))}
+    if(!imgUploaded.has(id)){writes.push(db.collection("immagini_v1").doc(id).set({data:v}).then(()=>imgUploaded.add(id)))}
     o[k]="img:"+id;extracted++;
    }
   });
@@ -199,7 +199,7 @@ async function resolveImgs(root){
  await Promise.all([...ids].filter(id=>!imgCache[id]).map(async id=>{
   try{const d=await db.collection("immagini_v1").doc(id).get();if(d.exists){imgCache[id]=d.data().data;imgUploaded.add(id)}}catch(e){}
  }));
- walkImgs(root,(o,k)=>{if(o[k].startsWith("img:"))o[k]=imgCache[o[k].slice(4)]||""});
+ walkImgs(root,(o,k)=>{if(o[k].startsWith("img:"))o[k]=imgCache[o[k].slice(4)]||o[k]});
 }
 function hist(b,txt){b.historico.unshift({id:uid(),txt,when:new Date().toLocaleString("it-IT")});b.historico=b.historico.slice(0,200)}
 function mod(v){const m=Math.floor((v-10)/2);return (m>=0?"+":"")+m}
