@@ -745,45 +745,72 @@ function masterRemoveEquip(cid,slot){const b=book(),c=b.chars.find(x=>x.id===cid
 
 function diario(b){
  const vis=d=>master||d.revelado;
+ if(!view.sort)view.sort="az";
  const card=d=>`<div class="card dcard" onclick="openEntry('${d.id}')">${d.img&&!d.img.startsWith("img:")?`<img src="${d.img}">`:`<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:54px;background:#111">${CAT_ICON[d.cat]}</div>`}<div class="in"><b>${esc(d.nome)}</b>${master&&!d.revelado?'<div class="hiddenTag">🙈 Nascosto</div>':""}<p class="small">${esc(d.desc).slice(0,90)}</p></div></div>`;
+ const square=(icon,title,sub,onclick)=>`<div class="card char" onclick="${onclick}" style="cursor:pointer"><div style="font-size:56px">${icon}</div><h2>${title}</h2><p class="small">${sub}</p></div>`;
+ const sortBar=`<div class="row" style="align-items:center"><span class="small" style="flex:0 0 auto">Ordina:</span><select onchange="view.sort=this.value;render()" style="flex:1">
+ <option value="az" ${view.sort==="az"?"selected":""}>🔤 Alfabetico A-Z</option>
+ <option value="za" ${view.sort==="za"?"selected":""}>🔤 Alfabetico Z-A</option>
+ <option value="recenti" ${view.sort==="recenti"?"selected":""}>🆕 Più recenti</option>
+ <option value="vecchi" ${view.sort==="vecchi"?"selected":""}>📜 Più vecchi</option>
+ ${master?`<option value="nascosti" ${view.sort==="nascosti"?"selected":""}>🙈 Nascosti prima</option>`:""}
+ </select></div>`;
+ const sorted=list=>{
+  const idx=d=>b.diario.indexOf(d);
+  const l=[...list];
+  if(view.sort==="az")l.sort((a,x)=>a.nome.localeCompare(x.nome));
+  else if(view.sort==="za")l.sort((a,x)=>x.nome.localeCompare(a.nome));
+  else if(view.sort==="recenti")l.sort((a,x)=>idx(a)-idx(x));
+  else if(view.sort==="vecchi")l.sort((a,x)=>idx(x)-idx(a));
+  else if(view.sort==="nascosti")l.sort((a,x)=>(a.revelado?1:0)-(x.revelado?1:0)||a.nome.localeCompare(x.nome));
+  return l;
+ };
+ const listView=(title,backOnclick,list,addCat,addLabel)=>{
+  let h=`<button class="btn2" onclick="${backOnclick}">← Indietro</button><h2 style="margin:12px 0">${title}</h2>${sortBar}`;
+  h+=list.length?`<div class="dgrid">${sorted(list).map(card).join("")}</div>`:`<div class="card"><p class="small">${master?"Ancora niente qui. Aggiungi il primo!":"Ancora niente di rivelato qui..."}</p></div>`;
+  if(master&&addCat)h+=`<div class="row"><button class="btn" onclick="addEntry('${addCat}')">+ ${addLabel}</button></div>`;
+  return h;
+ };
  if(!view.dsec){
   return `<div class="grid">
-  <div class="card char" onclick="view.dsec='armi';view.cat='Armi';render()" style="cursor:pointer"><div style="font-size:56px">⚔️</div><h2>Armi e Abilità</h2><p class="small">Armi conosciute e abilità scoperte</p></div>
-  <div class="card char" onclick="view.dsec='mondo';view.place=null;render()" style="cursor:pointer"><div style="font-size:56px">🗺</div><h2>Mondo</h2><p class="small">Luoghi, mostri, PNG e oggetti trovati</p></div></div>`;
+  ${square("⚔️","Armi e Abilità","Armi conosciute e abilità scoperte","view.dsec='armi';view.dcat=null;render()")}
+  ${square("🗺","Mondo","Luoghi, mostri, PNG e oggetti trovati","view.dsec='mondo';view.place=null;view.dcat=null;render()")}
+  </div>`;
  }
  if(view.dsec==="armi"){
-  let h=`<button class="btn2" onclick="view.dsec=null;render()">← Diario</button>
-  <div class="tabs">${["Armi","Abilità"].map(c=>`<button class="${view.cat===c?"on":""}" onclick="view.cat='${c}';render()">${CAT_ICON[c]} ${c}</button>`).join("")}</div>`;
-  const list=b.diario.filter(d=>d.cat===view.cat&&vis(d));
-  h+=list.length?`<div class="dgrid">${list.map(card).join("")}</div>`:`<div class="card"><p class="small">${master?"Ancora niente qui. Aggiungi il primo!":"Ancora niente di rivelato qui..."}</p></div>`;
-  if(master)h+=`<div class="row"><button class="btn" onclick="addEntry()">+ Aggiungi in ${view.cat}</button></div>`;
-  return h;
+  if(!view.dcat){
+   return `<button class="btn2" onclick="view.dsec=null;render()">← Diario</button><h2 style="margin:12px 0">⚔️ Armi e Abilità</h2><div class="grid">
+   ${["Armi","Abilità"].map(c=>square(CAT_ICON[c],c,b.diario.filter(d=>d.cat===c&&vis(d)).length+" scoperte",`view.dcat='${c}';render()`)).join("")}
+   </div>`;
+  }
+  return listView(CAT_ICON[view.dcat]+" "+view.dcat,"view.dcat=null;render()",b.diario.filter(d=>d.cat===view.dcat&&vis(d)),view.dcat,view.dcat==="Armi"?"Nuova arma":"Nuova abilità");
  }
  if(view.place){
   const p=b.diario.find(d=>d.id===view.place);
-  if(!p){view.place=null;return diario(b)}
+  if(!p){view.place=null;view.dcat=null;return diario(b)}
+  if(view.dcat){
+   const labels={Mostri:"Nuovo mostro",PNG:"Nuovo PNG",Oggetti:"Nuovo oggetto"};
+   return listView(CAT_ICON[view.dcat]+" "+view.dcat+" · "+esc(p.nome),"view.dcat=null;render()",b.diario.filter(d=>d.cat===view.dcat&&d.luogo===p.id&&vis(d)),view.dcat,labels[view.dcat]);
+  }
   let h=`<button class="btn2" onclick="view.place=null;render()">← Mondo</button>
   ${p.img&&!p.img.startsWith("img:")?`<div style="height:12px"></div><img class="cover" src="${p.img}">`:""}
   <h1 style="margin:12px 0 4px">🏰 ${esc(p.nome)}</h1><p>${esc(p.desc)}</p>
-  <div class="row">${master&&p.mappa?`<button class="btn" onclick="putMapOnTable('${p.id}')">🗺 Metti mappa sul Tavolo</button>`:""}<button class="btn2" onclick="openEntry('${p.id}')">${master?"✏️ Scheda del luogo":"Dettagli"}</button></div>`;
-  ["Mostri","PNG","Oggetti"].forEach(cat=>{
-   const list=b.diario.filter(d=>d.cat===cat&&d.luogo===p.id&&vis(d));
-   h+=`<h2 style="margin:18px 0 8px">${CAT_ICON[cat]} ${cat}</h2>`;
-   h+=list.length?`<div class="dgrid">${list.map(card).join("")}</div>`:`<p class="small">Ancora niente qui.</p>`;
-   if(master)h+=`<div class="row"><button class="btn2" onclick="addEntry('${cat}')">+ ${cat.slice(0,-1)}</button></div>`;
-  });
+  <div class="row">${master&&p.mappa?`<button class="btn" onclick="putMapOnTable('${p.id}')">🗺 Metti mappa sul Tavolo</button>`:""}<button class="btn2" onclick="openEntry('${p.id}')">${master?"✏️ Scheda del luogo":"Dettagli"}</button></div>
+  <div class="grid" style="margin-top:14px">
+  ${["Mostri","PNG","Oggetti"].map(c=>square(CAT_ICON[c],c,b.diario.filter(d=>d.cat===c&&d.luogo===p.id&&vis(d)).length+" qui",`view.dcat='${c}';render()`)).join("")}
+  </div>`;
   return h;
  }
- let h=`<button class="btn2" onclick="view.dsec=null;render()">← Diario</button><h2 style="margin:12px 0">🗺 Mondo</h2>`;
- const places=b.diario.filter(d=>d.cat==="Luoghi"&&vis(d));
+ let h=`<button class="btn2" onclick="view.dsec=null;render()">← Diario</button><h2 style="margin:12px 0">🗺 Mondo</h2>${sortBar}`;
+ const places=sorted(b.diario.filter(d=>d.cat==="Luoghi"&&vis(d)));
  h+=places.length?`<div class="dgrid">${places.map(p=>{
   const n=b.diario.filter(d=>d.luogo===p.id&&vis(d)).length;
-  return `<div class="card dcard" onclick="view.place='${p.id}';render()">${p.img&&!p.img.startsWith("img:")?`<img src="${p.img}">`:`<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:54px;background:#111">🏰</div>`}<div class="in"><b>${esc(p.nome)}</b>${master&&!p.revelado?'<div class="hiddenTag">🙈 Nascosto</div>':""}<p class="small">${n} scoperte qui</p></div></div>`}).join("")}</div>`
+  return `<div class="card dcard" onclick="view.place='${p.id}';view.dcat=null;render()">${p.img&&!p.img.startsWith("img:")?`<img src="${p.img}">`:`<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:54px;background:#111">🏰</div>`}<div class="in"><b>${esc(p.nome)}</b>${master&&!p.revelado?'<div class="hiddenTag">🙈 Nascosto</div>':""}<p class="small">${n} scoperte qui</p></div></div>`}).join("")}</div>`
  :`<div class="card"><p class="small">${master?"Nessun luogo ancora. Crea il primo!":"Nessun luogo rivelato..."}</p></div>`;
  if(master){
   h+=`<div class="row"><button class="btn" onclick="addEntry('Luoghi')">+ Nuovo luogo</button></div>`;
   const orfani=b.diario.filter(d=>["Mostri","PNG","Oggetti"].includes(d.cat)&&!b.diario.some(p=>p.id===d.luogo));
-  if(orfani.length)h+=`<div class="card"><h3>📦 Senza luogo (${orfani.length})</h3><p class="small">Tocca e assegna un luogo nella scheda.</p><div class="dgrid">${orfani.map(card).join("")}</div></div>`;
+  if(orfani.length)h+=`<div class="card"><h3>📦 Senza luogo (${orfani.length})</h3><p class="small">Tocca e assegna un luogo nella scheda.</p><div class="dgrid">${sorted(orfani).map(card).join("")}</div></div>`;
  }
  return h;
 }
