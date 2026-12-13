@@ -113,7 +113,7 @@ const db=firebase.firestore();
 const ref=db.collection("estante_v1").doc("state");
 let master=sessionStorage.getItem("master")==="1";
 let identity=localStorage.getItem("identity")||"";
-let view={book:null,tab:"personaggi",char:null,cat:"Mostri"};
+let view={book:null,tab:"personaggi",char:null,cat:"Armi",dsec:null,place:null};
 let S=null,saveTimer=null,tempImg="",tempImgVuota="",prevLevels=null,prevAch=null;
 const ATTRS=["FOR","DES","COS","INT","SAG","CAR"];
 const STATUSES=["Avvelenato","Stordito","Spaventato","Affascinato","Paralizzato","Accecato","Assordato","Trattenuto","Prono","Invisibile","Incappucciato","Concentrazione"];
@@ -161,7 +161,8 @@ function normalize(){
     if(p.img===undefined)p.img="";if(p.elemento===undefined)p.elemento="";
    });
   });
-  b.diario.forEach(d=>{if(CAT_OLD[d.cat])d.cat=CAT_OLD[d.cat];d.ficha=d.ficha||{hp:10,hpMax:10,armadura:10,difesa:0,ataques:"",habilidades:"",loot:"",fraquezas:"",notas:""}});
+   b.iniziativa=b.iniziativa||[];
+  b.diario.forEach(d=>{if(CAT_OLD[d.cat])d.cat=CAT_OLD[d.cat];if(d.luogo===undefined)d.luogo="";if(d.mappa===undefined)d.mappa="";d.ficha=d.ficha||{hp:10,hpMax:10,armadura:10,difesa:0,ataques:"",habilidades:"",loot:"",fraquezas:"",notas:""}});
  });
 }
 function book(){return S.books.find(b=>b.id===view.book)}
@@ -743,12 +744,51 @@ function masterRemoveEquip(cid,slot){const b=book(),c=b.chars.find(x=>x.id===cid
  delete c.equip[slot];hist(b,it.nome+" tolto da "+c.name);save();render()}
 
 function diario(b){
- let h=`<div class="tabs">${CATS.map(c=>`<button class="${view.cat===c?"on":""}" onclick="view.cat='${c}';render()">${CAT_ICON[c]} ${c}</button>`).join("")}</div>`;
- const list=b.diario.filter(d=>d.cat===view.cat&&(master||d.revelado));
- h+=list.length?`<div class="dgrid">${list.map(d=>`<div class="card dcard" onclick="openEntry('${d.id}')">${d.img&&!d.img.startsWith("img:")?`<img src="${d.img}">`:`<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:54px;background:#111">${CAT_ICON[d.cat]}</div>`}<div class="in"><b>${esc(d.nome)}</b>${master&&!d.revelado?'<div class="hiddenTag">🙈 Nascosto</div>':""}<p class="small">${esc(d.desc).slice(0,90)}</p></div></div>`).join("")}</div>`:`<div class="card"><p class="small">${master?"Ancora niente qui. Aggiungi il primo!":"Ancora niente di rivelato qui..."}</p></div>`;
- if(master)h+=`<div class="row"><button class="btn" onclick="addEntry()">+ Aggiungi in ${view.cat}</button></div>`;
+ const vis=d=>master||d.revelado;
+ const card=d=>`<div class="card dcard" onclick="openEntry('${d.id}')">${d.img&&!d.img.startsWith("img:")?`<img src="${d.img}">`:`<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:54px;background:#111">${CAT_ICON[d.cat]}</div>`}<div class="in"><b>${esc(d.nome)}</b>${master&&!d.revelado?'<div class="hiddenTag">🙈 Nascosto</div>':""}<p class="small">${esc(d.desc).slice(0,90)}</p></div></div>`;
+ if(!view.dsec){
+  return `<div class="grid">
+  <div class="card char" onclick="view.dsec='armi';view.cat='Armi';render()" style="cursor:pointer"><div style="font-size:56px">⚔️</div><h2>Armi e Abilità</h2><p class="small">Armi conosciute e abilità scoperte</p></div>
+  <div class="card char" onclick="view.dsec='mondo';view.place=null;render()" style="cursor:pointer"><div style="font-size:56px">🗺</div><h2>Mondo</h2><p class="small">Luoghi, mostri, PNG e oggetti trovati</p></div></div>`;
+ }
+ if(view.dsec==="armi"){
+  let h=`<button class="btn2" onclick="view.dsec=null;render()">← Diario</button>
+  <div class="tabs">${["Armi","Abilità"].map(c=>`<button class="${view.cat===c?"on":""}" onclick="view.cat='${c}';render()">${CAT_ICON[c]} ${c}</button>`).join("")}</div>`;
+  const list=b.diario.filter(d=>d.cat===view.cat&&vis(d));
+  h+=list.length?`<div class="dgrid">${list.map(card).join("")}</div>`:`<div class="card"><p class="small">${master?"Ancora niente qui. Aggiungi il primo!":"Ancora niente di rivelato qui..."}</p></div>`;
+  if(master)h+=`<div class="row"><button class="btn" onclick="addEntry()">+ Aggiungi in ${view.cat}</button></div>`;
+  return h;
+ }
+ if(view.place){
+  const p=b.diario.find(d=>d.id===view.place);
+  if(!p){view.place=null;return diario(b)}
+  let h=`<button class="btn2" onclick="view.place=null;render()">← Mondo</button>
+  ${p.img&&!p.img.startsWith("img:")?`<div style="height:12px"></div><img class="cover" src="${p.img}">`:""}
+  <h1 style="margin:12px 0 4px">🏰 ${esc(p.nome)}</h1><p>${esc(p.desc)}</p>
+  <div class="row">${master&&p.mappa?`<button class="btn" onclick="putMapOnTable('${p.id}')">🗺 Metti mappa sul Tavolo</button>`:""}<button class="btn2" onclick="openEntry('${p.id}')">${master?"✏️ Scheda del luogo":"Dettagli"}</button></div>`;
+  ["Mostri","PNG","Oggetti"].forEach(cat=>{
+   const list=b.diario.filter(d=>d.cat===cat&&d.luogo===p.id&&vis(d));
+   h+=`<h2 style="margin:18px 0 8px">${CAT_ICON[cat]} ${cat}</h2>`;
+   h+=list.length?`<div class="dgrid">${list.map(card).join("")}</div>`:`<p class="small">Ancora niente qui.</p>`;
+   if(master)h+=`<div class="row"><button class="btn2" onclick="addEntry('${cat}')">+ ${cat.slice(0,-1)}</button></div>`;
+  });
+  return h;
+ }
+ let h=`<button class="btn2" onclick="view.dsec=null;render()">← Diario</button><h2 style="margin:12px 0">🗺 Mondo</h2>`;
+ const places=b.diario.filter(d=>d.cat==="Luoghi"&&vis(d));
+ h+=places.length?`<div class="dgrid">${places.map(p=>{
+  const n=b.diario.filter(d=>d.luogo===p.id&&vis(d)).length;
+  return `<div class="card dcard" onclick="view.place='${p.id}';render()">${p.img&&!p.img.startsWith("img:")?`<img src="${p.img}">`:`<div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:54px;background:#111">🏰</div>`}<div class="in"><b>${esc(p.nome)}</b>${master&&!p.revelado?'<div class="hiddenTag">🙈 Nascosto</div>':""}<p class="small">${n} scoperte qui</p></div></div>`}).join("")}</div>`
+ :`<div class="card"><p class="small">${master?"Nessun luogo ancora. Crea il primo!":"Nessun luogo rivelato..."}</p></div>`;
+ if(master){
+  h+=`<div class="row"><button class="btn" onclick="addEntry('Luoghi')">+ Nuovo luogo</button></div>`;
+  const orfani=b.diario.filter(d=>["Mostri","PNG","Oggetti"].includes(d.cat)&&!b.diario.some(p=>p.id===d.luogo));
+  if(orfani.length)h+=`<div class="card"><h3>📦 Senza luogo (${orfani.length})</h3><p class="small">Tocca e assegna un luogo nella scheda.</p><div class="dgrid">${orfani.map(card).join("")}</div></div>`;
+ }
  return h;
 }
+function addEntry(cat){const b=book();cat=cat||view.cat;const d={id:uid(),cat,nome:"Nuovo",desc:"",img:"",revelado:false,luogo:(view.place&&cat!=="Luoghi")?view.place:"",mappa:"",ficha:{hp:10,hpMax:10,armadura:10,difesa:0,ataques:"",habilidades:"",loot:"",fraquezas:"",notas:""}};b.diario.unshift(d);save();editEntry(d.id)}
+function putMapOnTable(id){const b=book(),d=b.diario.find(x=>x.id===id);if(!d||!d.mappa)return;b.currentMap=d.mappa;save();closeModal();view.tab="tavolo";render()}
 function addEntry(){const b=book();const d={id:uid(),cat:view.cat,nome:"Nuovo",desc:"",img:"",revelado:false,ficha:{hp:10,hpMax:10,armadura:10,difesa:0,ataques:"",habilidades:"",loot:"",fraquezas:"",notas:""}};b.diario.unshift(d);save();editEntry(d.id)}
 function openEntry(id){
  const b=book(),d=b.diario.find(x=>x.id===id);if(!d)return;
@@ -764,6 +804,7 @@ function openEntry(id){
  ${f.notas?`<p><b>🤫 Note:</b> ${esc(f.notas)}</p>`:""}
  <div class="row"><button class="btn2" onclick="creatureHp('${d.id}',-1)">❤️ -1</button><button class="btn2" onclick="creatureHp('${d.id}',1)">❤️ +1</button></div></div>
  <div class="row"><button class="btn" onclick="sendToTavolo('${d.id}')">🗺 Metti sul Tavolo</button></div>`}
+  if(master&&d.cat==="Luoghi"&&d.mappa)h+=`<div class="row"><button class="btn" onclick="putMapOnTable('${d.id}')">🗺 Metti mappa sul Tavolo</button></div>`;
  if(master)h+=`<div class="row"><button class="btn2" onclick="toggleReveal('${d.id}')">${d.revelado?"🙈 Nascondi":"👁 Rivela"}</button><button class="btn2" onclick="editEntry('${d.id}')">✏️ Modifica</button><button class="btnred" onclick="delEntry('${d.id}')">Elimina</button></div>`;
  h+=`<div class="row"><button class="btn2" onclick="closeModal()">Chiudi</button></div>`;
  openModal(h);
@@ -772,6 +813,8 @@ function editEntry(id){const d=book().diario.find(x=>x.id===id);const f=d.ficha|
  openModal(`<h2>Modifica</h2><label>Nome</label><input id="en" value="${esc(d.nome)}">
  <label>Descrizione che vedono i giocatori</label><textarea id="ed" rows="4">${esc(d.desc)}</textarea>
  <div class="row"><button class="btn2" onclick="pickImage(v=>{book().diario.find(x=>x.id==='${id}').img=v;save();render()})">🖼 Foto</button></div>
+  ${["Mostri","PNG","Oggetti"].includes(d.cat)?`<label>Luogo</label><select id="eluogo"><option value="">Senza luogo</option>${book().diario.filter(x=>x.cat==="Luoghi").map(p=>`<option value="${p.id}" ${d.luogo===p.id?"selected":""}>${esc(p.nome)}</option>`).join("")}</select>`:""}
+ ${d.cat==="Luoghi"?`<label>Mappa del Tavolo collegata</label><select id="emappa"><option value="">Nessuna</option>${book().maps.map(m=>`<option value="${m.id}" ${d.mappa===m.id?"selected":""}>${esc(m.nome)}</option>`).join("")}</select>`:""}
  ${isCreature?`<h3 style="margin:14px 0">🔒 Scheda del Master</h3>
  <label>HP attuali / massimi</label><input id="fh" type="number" value="${f.hp||10}"><input id="fhm" type="number" value="${f.hpMax||10}">
  <label>CA</label><input id="fa" type="number" value="${f.armadura||10}">
@@ -783,6 +826,8 @@ function editEntry(id){const d=book().diario.find(x=>x.id===id);const f=d.ficha|
  <label>Note segrete</label><textarea id="fno">${esc(f.notas)}</textarea>`:""}
  <button class="btn" style="width:100%" onclick="saveEntry('${id}')">Salva</button>`)}
 function saveEntry(id){const d=book().diario.find(x=>x.id===id);d.nome=en.value;d.desc=ed.value;
+                        if(document.getElementById("eluogo"))d.luogo=eluogo.value;
+ if(document.getElementById("emappa"))d.mappa=emappa.value;
  if(document.getElementById("fh"))d.ficha={hp:+fh.value,hpMax:+fhm.value,armadura:+fa.value,difesa:+fd.value,ataques:fat.value,habilidades:fhab.value,fraquezas:ffr.value,loot:flo.value,notas:fno.value};
  save();render();openEntry(id)}
 function toggleReveal(id){const d=book().diario.find(x=>x.id===id);d.revelado=!d.revelado;save();render();openEntry(id)}
@@ -794,8 +839,9 @@ function sendToTavolo(id){const b=book(),d=b.diario.find(x=>x.id===id);
 function tavolo(b){
  const map=b.maps.find(m=>m.id===b.currentMap);
  let h=`<div id="mapbox">${map&&map.img&&!map.img.startsWith("img:")?`<img id="mapimg" src="${map.img}">`:`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center" class="small">Nessuna mappa sul tavolo</div>`}
- ${b.tokens.map(t=>`<div class="token" data-id="${t.id}" style="left:${t.x}%;top:${t.y}%;border-color:${t.color||"#fff"}">${t.img&&!t.img.startsWith("img:")?`<img src="${t.img}">`:""}<span>${esc(t.name)}</span></div>`).join("")}</div>`;
+  ${b.tokens.map(t=>`<div class="token" data-id="${t.id}" style="left:${t.x}%;top:${t.y}%;border-color:${t.color||"#fff"}">${t.img&&!t.img.startsWith("img:")?`<img src="${t.img}">`:`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:26px">${t.kind==="char"?"🧙":"👹"}</div>`}</div>`).join("")}</div>`;
  if(master){
+   h+=iniziativaHtml(b);
   h+=`<div class="card"><b>🗺 Mappe</b><div class="row"><button class="btn" onclick="addMap()">+ Carica mappa</button></div>
   ${b.maps.map(m=>`<div class="row"><button class="${b.currentMap===m.id?"btn":"btn2"}" onclick="book().currentMap='${m.id}';save();render()">${b.currentMap===m.id?"▶ Sul tavolo: ":""}${esc(m.nome)}</button><button class="btnred" onclick="delMap('${m.id}')">🗑</button></div>`).join("")}</div>
   <div class="card"><b>♟ Metti sul tavolo</b><div class="row">${b.chars.map(c=>`<button class="btn2" onclick="addCharToken('${c.id}')">${esc(c.name)}</button>`).join("")}</div>
@@ -803,7 +849,30 @@ function tavolo(b){
  }else h+=`<p class="small" style="margin-top:10px">Trascina il token del tuo personaggio.</p>`;
  return h;
 }
-function addMap(){const n=prompt("Nome della mappa");if(!n)return;pickImage(v=>{const b=book();const m={id:uid(),nome:n,img:v};b.maps.push(m);b.currentMap=m.id;save();render()})}
+function iniziativaHtml(b){
+ const list=[...(b.iniziativa||[])].sort((a,x)=>x.valore-a.valore);
+ let h=`<div class="card"><h2>⚔️ Iniziativa</h2>`;
+ h+=list.length?list.map((e,i)=>`<div class="row" style="align-items:center;${b.turno===e.id?"background:#3a2a18;border:1px solid #a97c3f;border-radius:10px;padding:6px":""}">
+ <span style="flex:0 0 34px;text-align:center;font-weight:bold">${i===0?"👑":i+1}</span>
+ ${e.img&&!e.img.startsWith("img:")?`<img src="${e.img}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex:0 0 40px">`:`<span style="flex:0 0 40px;text-align:center;font-size:24px">♟</span>`}
+ <span style="flex:2" ${master?`onclick="book().turno='${e.id}';save();render()"`:""}><b>${esc(e.name)}</b>${b.turno===e.id?' <span class="small">▶ turno</span>':""}</span>
+ <span class="chip">${e.valore}</span>
+ ${master?`<button class="btn2" style="flex:0 0 auto" onclick="setIniz('${e.id}')">🎲</button><button class="btnred" style="flex:0 0 auto" onclick="delIniz('${e.id}')">✕</button>`:""}
+ </div>`).join(""):`<p class="small">Nessun combattimento in corso.</p>`;
+ if(master){
+  const fora=b.tokens.filter(t=>!list.some(e=>e.tokenId===t.id));
+  h+=`<div class="row"><button class="btn" onclick="nextTurn()">▶ Prossimo turno</button><button class="btn2" onclick="addInizManual()">+ Manuale</button><button class="btnred" onclick="clearIniz()">Fine combattimento</button></div>`;
+  if(fora.length)h+=`<p class="small" style="margin-top:10px">Dal tavolo:</p><div class="row">${fora.map(t=>`<button class="btn2" onclick="addInizToken('${t.id}')">${esc(t.name)}</button>`).join("")}</div>`;
+ }
+ return h+"</div>";
+}
+function addInizToken(tid){const b=book(),t=b.tokens.find(x=>x.id===tid);const v=+prompt("Iniziativa di "+t.name);if(isNaN(v))return;b.iniziativa.push({id:uid(),tokenId:tid,name:t.name,img:t.img,valore:v});save();render()}
+function addInizManual(){const b=book();const n=prompt("Nome");if(!n)return;const v=+prompt("Iniziativa di "+n);if(isNaN(v))return;b.iniziativa.push({id:uid(),tokenId:"",name:n,img:"",valore:v});save();render()}
+function setIniz(id){const e=book().iniziativa.find(x=>x.id===id);const v=+prompt("Iniziativa di "+e.name,e.valore);if(isNaN(v))return;e.valore=v;save();render()}
+function delIniz(id){const b=book();b.iniziativa=b.iniziativa.filter(x=>x.id!==id);if(b.turno===id)b.turno="";save();render()}
+function nextTurn(){const b=book();const list=[...b.iniziativa].sort((a,x)=>x.valore-a.valore);if(!list.length)return;const i=list.findIndex(e=>e.id===b.turno);b.turno=list[(i+1)%list.length].id;save();render()}
+function clearIniz(){if(!confirm("Finire il combattimento e svuotare l'iniziativa?"))return;const b=book();b.iniziativa=[];b.turno="";save();render()}
+ function addMap(){const n=prompt("Nome della mappa");if(!n)return;pickImage(v=>{const b=book();const m={id:uid(),nome:n,img:v};b.maps.push(m);b.currentMap=m.id;save();render()})}
 function delMap(id){const b=book();b.maps=b.maps.filter(m=>m.id!==id);if(b.currentMap===id)b.currentMap="";save();render()}
 function addCharToken(cid){const b=book(),c=b.chars.find(x=>x.id===cid);
  if(b.tokens.some(t=>t.refId===cid)){alert(c.name+" è già sul tavolo");return}
