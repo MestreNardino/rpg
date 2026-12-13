@@ -178,7 +178,7 @@ async function persist(){
   const writes=[];let extracted=0;
   walkImgs(clone,(o,k)=>{
    const v=o[k];
-   if(v.startsWith("data:[STRIPPED]
+  if(v.indexOf(";base64,")>0){
     const id=imgHash(v);
     imgCache[id]=v;
     if(!imgUploaded.has(id)){imgUploaded.add(id);writes.push(db.collection("immagini_v1").doc(id).set({data:v}))}
