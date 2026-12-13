@@ -90,6 +90,9 @@ label{font-size:13px;color:#cdbb98}
 .eqslot img{object-fit:contain;background:#241a11}
 .itemimg{object-fit:contain;background:#241a11}
 .cell img{object-fit:contain;background:#241a11}
+.cell.org{border-style:dashed}
+.cell.sel{outline:3px solid #e8c45a;outline-offset:-3px;z-index:3}
+.cell.full{z-index:2}
 </style>
 </head>
 <body>
@@ -124,7 +127,7 @@ const CAT_OLD={Monstros:"Mostri",Armas:"Armi",Itens:"Oggetti",Lugares:"Luoghi",N
 
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function xpNeed(lv){return 100*lv}
-function newItem(o){return Object.assign({id:uid(),nome:"Oggetto",desc:"",tipo:"comune",mani:1,size:1,img:"",imgVuota:"",vazio:false,livello:1,xp:0,elementi:[],classificazione:"",abilita:""},o||{})}
+function newItem(o){return Object.assign({id:uid(),nome:"Oggetto",desc:"",tipo:"comune",mani:1,size:1,vertical:null,pos:-1,img:"",imgVuota:"",vazio:false,livello:1,xp:0,elementi:[],classificazione:"",abilita:""},o||{})}
 function fixItem(it){const d=newItem();Object.keys(d).forEach(k=>{if(it[k]===undefined)it[k]=d[k]});if(!it.id)it.id=uid();if(it.elementi&&it.elementi.length>1)it.elementi=it.elementi.slice(0,1);return it}
 function itemImg(it){return it.vazio?(it.imgVuota||it.img):it.img}
 function newChar(name){return{id:uid(),name,player:name,img:"",color:"#a97c3f",classe:"",race:"",nivel:1,xp:0,ouro:0,historia:"",hp:10,hpMax:10,mp:10,mpMax:10,armadura:10,difesa:0,attrs:{FOR:10,DES:10,COS:10,INT:10,SAG:10,CAR:10},status:[],pack:"medio",equip:{},poderes:[],itens:[],notas:""}}
@@ -350,6 +353,15 @@ function delChar(){const c=getChar(book());if(!confirm("Eliminare "+c.name+" da 
  book().chars=book().chars.filter(x=>x.id!==c.id);book().tokens=book().tokens.filter(t=>t.refId!==c.id);view.char=null;save();render()}
 function getChar(b){return b.chars.find(c=>c.id===view.char)}
 function usedSlots(c){return c.itens.reduce((s,it)=>s+(+it.size||1),0)}
+ let organize=false,selectedMove=null;
+function itemShape(it){const s=Math.max(1,Math.min(4,+it.size||1));return it.vertical?{w:1,h:s}:{w:s,h:1}}
+function posCells(it,pos,cap){const sh=itemShape(it),col=pos%5,row=Math.floor(pos/5);if(col+sh.w>5)return null;const out=[];for(let y=0;y<sh.h;y++)for(let x=0;x<sh.w;x++){const i=(row+y)*5+col+x;if(i>=cap)return null;out.push(i)}return out}
+function firstFit(c,it){const cap=PACKS[c.pack],occ=new Set();c.itens.forEach(x=>{if(x!==it)(posCells(x,x.pos,cap)||[]).forEach(i=>occ.add(i))});for(let p=0;p<cap;p++){const cells=posCells(it,p,cap);if(cells&&cells.every(i=>!occ.has(i)))return p}return -1}
+function ensurePositions(c){const cap=PACKS[c.pack],occ=new Set();c.itens.forEach(it=>{let cells=posCells(it,it.pos,cap);if(!cells||cells.some(i=>occ.has(i))){it.pos=firstFit(c,it);cells=posCells(it,it.pos,cap)||[]}cells.forEach(i=>occ.add(i))})}
+function autoVertical(id,img){const c=getChar(book());if(!c)return;const it=c.itens.find(x=>x.id===id);if(!it||it.vertical!==null||it.size<2)return;it.vertical=img.naturalHeight>img.naturalWidth*1.15;ensurePositions(c);save();render()}
+function toggleOrganize(){organize=!organize;selectedMove=null;render()}
+function selectMove(id){const c=getChar(book());if(!selectedMove||selectedMove===id){selectedMove=selectedMove?null:id;render();return}const target=c.itens.find(x=>x.id===id);moveTarget(target.pos)}
+function moveTarget(pos){if(!organize||!selectedMove)return;const c=getChar(book()),it=c.itens.find(x=>x.id===selectedMove);if(!it)return;const cap=PACKS[c.pack];const cells=posCells(it,pos,cap);if(!cells){alert("Non ci sta lì, esce dallo zaino!");return}const hit=c.itens.filter(x=>x!==it&&(posCells(x,x.pos,cap)||[]).some(i=>cells.includes(i)));if(hit.length>1){alert("Lì ci sono troppi oggetti, libera spazio prima.");return}if(hit.length===1){const other=hit[0],oldPos=it.pos;const oc=posCells(other,oldPos,cap);const rest=c.itens.filter(x=>x!==it&&x!==other).flatMap(x=>posCells(x,x.pos,cap)||[]);if(!oc||oc.some(i=>rest.includes(i))||cells.some(i=>rest.includes(i))){alert("Non riescono a scambiarsi di posto.");return}other.pos=oldPos}it.pos=pos;selectedMove=null;save();render()}
 function itemBadges(it){
  let h="";
  if(it.tipo==="arma")h+=`<span class="chip">⚔️ ${it.mani} ${it.mani>1?"mani":"mano"}</span>`;
@@ -412,18 +424,19 @@ function charSheet(b){
   ${master?`<button class="btn2" onclick="resetPower('${p.id}')">Ricarica</button>${p.livello<p.livelloMax?`<button class="btn2" onclick="evolvePower('${p.id}')">⬆ Evolvi</button>`:""}<button class="btn2" onclick="editPower('${p.id}')">✏️</button><button class="btnred" onclick="delPower('${p.id}')">Elimina</button>`:""}</div></div>`}).join(""):'<p class="small">Ancora nessun potere.</p>'}
  ${master?`<button class="btn" onclick="addPower()">+ Potere</button>`:""}</div>`;
 
- let cells="",idx=0;
+  ensurePositions(c);
+ let cells="";
+ for(let i=0;i<cap;i++)cells+=`<div class="cell ${organize?"org":""}" style="grid-column:${i%5+1};grid-row:${Math.floor(i/5)+1}" onclick="moveTarget(${i})"></div>`;
  c.itens.forEach(it=>{
-  const span=Math.min(it.size,5);const im=itemImg(it);
-  cells+=`<div class="cell full ${span>1?"wide":""}" onclick="openPackItem('${it.id}')" style="grid-column:span ${span};${span>1?"aspect-ratio:"+span+"/1":""}">
-  ${im&&!im.startsWith("img:")?`<img src="${im}">`:`<span>${it.tipo==="pozione"?(it.vazio?"🫙":"🧪"):(TIPI[it.tipo]||"🎁").split(" ")[0]}</span>`}
+  const sh=itemShape(it),im=itemImg(it),col=it.pos%5,row=Math.floor(it.pos/5);
+  cells+=`<div class="cell full ${selectedMove===it.id?"sel":""}" onclick="${organize?`selectMove('${it.id}')`:`openPackItem('${it.id}')`}" style="grid-column:${col+1}/span ${sh.w};grid-row:${row+1}/span ${sh.h};aspect-ratio:auto">
+  ${im&&!im.startsWith("img:")?`<img src="${im}" onload="autoVertical('${it.id}',this)">`:`<span>${it.tipo==="pozione"?(it.vazio?"🫙":"🧪"):(TIPI[it.tipo]||"🎁").split(" ")[0]}</span>`}
   <div class="tag">${esc(it.nome)}</div></div>`;
-  idx+=it.size;
  });
- while(idx<cap){cells+=`<div class="cell"></div>`;idx++}
  h+=`<div class="card"><h2>🎒 Zaino ${c.pack} · ${used}/${cap} spazi</h2>
  <div class="packgrid">${cells}</div>
- <p class="small">Tocca un oggetto per usarlo o equipaggiarlo.</p>
+ <p class="small">${organize?"Tocca un oggetto, poi tocca dove vuoi metterlo. Tocca un altro oggetto per scambiarli.":"Tocca un oggetto per usarlo o equipaggiarlo."}</p>
+ ${mine?`<div class="row"><button class="${organize?"btn":"btn2"}" onclick="toggleOrganize()">${organize?"✅ Finisci di organizzare":"🧩 Organizza zaino"}</button></div>`:""}
  ${master?`<div class="row"><button class="btn" onclick="addItem()">+ Oggetto</button></div>`:""}</div>`;
 
  const myAch=(b.conquistas||[]).filter(a=>a.donos.includes(c.id));
@@ -507,7 +520,7 @@ function equipItem(id,dest){
 }
 function unequip(slot){
  const b=book(),c=getChar(b),it=c.equip[slot];if(!it)return;
- if(usedSlots(c)+it.size>PACKS[c.pack]){alert("Non ci sta nello zaino! Libera spazio prima.");return}
+  it.pos=firstFit(c,it);if(it.pos<0){alert("Non ci sta nello zaino! Libera o organizza lo spazio prima.");return}
  delete c.equip[slot];c.itens.push(it);save();render();
 }
 function sendToArsenal(cid,iid){
@@ -590,7 +603,7 @@ function itemForm(it,onSave){
  <label>Descrizione / effetto</label><textarea id="idesc">${esc(it?it.desc:"")}</textarea>
  <label>Classificazione (es. spada lunga, arco, armatura pesante)</label><input id="iclass" value="${esc(it?it.classificazione:"")}">
  <label>Abilità dell'oggetto</label><textarea id="iabil">${esc(it?it.abilita:"")}</textarea>
- <label>Spazi nello zaino (1 normale, 2-4 grande)</label><input id="isz" type="number" min="1" max="4" value="${it?it.size:1}">
+ <label>Spazi nello zaino (1 normale, 2-4 grande)</label><input id="isz" type="number" min="1" max="4" value="${it?it.size:1}"> <label>Orientamento</label><select id="ivert"><option value="auto" ${!it||it.vertical===null?"selected":""}>Automatico (dalla foto)</option><option value="1" ${it&&it.vertical===true?"selected":""}>Verticale</option><option value="0" ${it&&it.vertical===false?"selected":""}>Orizzontale</option></select>
  <button class="btn" style="width:100%" onclick="${onSave}">Salva oggetto</button>`);
  window._itemMani=it?it.mani:1;
  itemFormHints();
@@ -619,13 +632,14 @@ function readItemForm(base){
  it.classificazione=document.getElementById("iclass").value;
  it.abilita=document.getElementById("iabil").value;
  it.size=Math.max(1,Math.min(4,+document.getElementById("isz").value||1));
+  const vv=document.getElementById("ivert").value;it.vertical=vv==="auto"?null:vv==="1";
  it.img=tempImg;it.imgVuota=tempImgVuota;
  return it;
 }
 function addItem(){itemForm(null,"saveNewItem()")}
 function saveNewItem(){
  const c=getChar(book());const it=readItemForm(null);
- if(usedSlots(c)+it.size>PACKS[c.pack]){alert("Non ci sta! Zaino pieno.");return}
+ it.pos=firstFit(c,it);if(it.pos<0){alert("Non ci sta! Non c'è spazio libero in fila, organizza lo zaino.");return} {alert("Non ci sta! Zaino pieno.");return}
  c.itens.push(it);save();closeModal();render();
 }
 function editItemForm(where,key){itemForm(findItem(where,key),"saveEditItem('"+where+"','"+key+"')")}
@@ -710,7 +724,7 @@ function giveFromArsenal(id){
 }
 function doGive(id,cid){
  const b=book(),it=b.arsenale.find(x=>x.id===id),c=b.chars.find(x=>x.id===cid);
- if(usedSlots(c)+it.size>PACKS[c.pack]){alert("Non ci sta nello zaino di "+c.name+"!");return}
+ it.pos=firstFit(c,it);if(it.pos<0){alert("Non ci sta nello zaino di "+c.name+"!");return}+c.name+"!");return}
  b.arsenale=b.arsenale.filter(x=>x.id!==id);
  it.vazio=false;
  c.itens.push(it);
