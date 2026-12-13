@@ -908,7 +908,7 @@ function iniziativaHtml(b){
 function startCombat(){
  const b=book();
  if(!b.tokens.length){alert("Nessun token sul tavolo.");return}
- modal(`<h2>⚔️ Iniziativa</h2><p class="small">Scrivi il numero di ognuno. Chi lascia vuoto resta fuori dal combattimento.</p>
+ openModal(`<h2>⚔️ Iniziativa</h2><p class="small">Scrivi il numero di ognuno. Chi lascia vuoto resta fuori dal combattimento.</p>
  ${b.tokens.map(t=>{const atual=b.iniziativa.find(e=>e.tokenId===t.id);return `<div class="row" style="align-items:center">
  ${t.img&&!t.img.startsWith("img:")?`<img src="${t.img}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 44px">`:`<span style="flex:0 0 44px;text-align:center;font-size:26px">${t.kind==="char"?"🧙":"👹"}</span>`}
  <span style="flex:2"><b>${esc(t.name)}</b></span>
