@@ -122,13 +122,14 @@ function newItem(o){return Object.assign({id:uid(),nome:"Oggetto",desc:"",tipo:"
 function fixItem(it){const d=newItem();Object.keys(d).forEach(k=>{if(it[k]===undefined)it[k]=d[k]});if(!it.id)it.id=uid();if(it.elementi&&it.elementi.length>1)it.elementi=it.elementi.slice(0,1);return it}
 function itemImg(it){return it.vazio?(it.imgVuota||it.img):it.img}
 function newChar(name){return{id:uid(),name,player:name,img:"",color:"#a97c3f",classe:"",race:"",nivel:1,xp:0,ouro:0,historia:"",hp:10,hpMax:10,mp:10,mpMax:10,armadura:10,difesa:0,attrs:{FOR:10,DES:10,COS:10,INT:10,SAG:10,CAR:10},status:[],pack:"medio",equip:{},poderes:[],itens:[],notas:""}}
-function newBook(i){return{id:uid(),title:i===0?"Avventura Attuale":"",cover:"",locked:i!==0,missao:"",aviso:"",chars:i===0?[newChar("B-52"),newChar("Personaggio 2"),newChar("Personaggio 3"),newChar("Personaggio 4"),newChar("Personaggio 5"),newChar("Personaggio 6")]:[],diario:[],maps:[],currentMap:"",tokens:[],historico:[],arsenale:[]}}
+function newBook(i){return{id:uid(),title:i===0?"Avventura Attuale":"",cover:"",locked:i!==0,missao:"",aviso:"",chars:i===0?[newChar("B-52"),newChar("Personaggio 2"),newChar("Personaggio 3"),newChar("Personaggio 4"),newChar("Personaggio 5"),newChar("Personaggio 6")]:[],diario:[],maps:[],currentMap:"",tokens:[],historico:[],arsenale:[],conquistas:[]}}
 function defState(){return{pin:"1973",books:[0,1,2,3,4,5].map(newBook)}}
 function powerUses(p){const u=(p.usi||[])[p.livello-1];return Math.max(1,+u||1)}
 function normalize(){
  if(!S||!S.books)S=defState();
  S.books.forEach(b=>{
   b.chars=b.chars||[];b.diario=b.diario||[];b.maps=b.maps||[];b.tokens=b.tokens||[];b.historico=b.historico||[];b.arsenale=(b.arsenale||[]).map(fixItem);b.conquistas=b.conquistas||[];
+  b.conquistas.forEach(a=>{a.donos=a.donos||[]});
   b.chars.forEach(c=>{
    const d=newChar(c.name||"Personaggio");
    Object.keys(d).forEach(k=>{if(c[k]===undefined)c[k]=d[k]});
@@ -185,29 +186,29 @@ function checkLevelUps(){
     celebrate(cur.icon,cur.name,cur.lv);
   });
  }
- const achNow=new Set();
-S.books.forEach(b=>(b.conquistas||[]).forEach(a=>a.donos.forEach(cid=>achNow.add(a.id+":"+cid))));
-if(prevAch&&identity&&!master){
- S.books.forEach(b=>(b.conquistas||[]).forEach(a=>a.donos.forEach(cid=>{
-  const c=b.chars.find(x=>x.id===cid);
-  if(c&&!prevAch.has(a.id+":"+cid)&&(identity===c.name||identity===c.player))celebrateAch(a);
- })));
-}
-prevAch=achNow;
  prevLevels=now;
+ const achNow=new Set();
+ S.books.forEach(b=>(b.conquistas||[]).forEach(a=>a.donos.forEach(cid=>achNow.add(a.id+":"+cid))));
+ if(prevAch&&identity&&!master){
+  S.books.forEach(b=>(b.conquistas||[]).forEach(a=>a.donos.forEach(cid=>{
+   const c=b.chars.find(x=>x.id===cid);
+   if(c&&!prevAch.has(a.id+":"+cid)&&(identity===c.name||identity===c.player))celebrateAch(a);
+  })));
+ }
+ prevAch=achNow;
+}
+function celebrate(icon,name,lv){
+ const box=document.getElementById("celebrate");
+ let sparks="";const emojis=["⭐","✨","🎉","💫","🌟"];
+ for(let i=0;i<36;i++)sparks+=`<span class="spark" style="left:${Math.random()*96}%;bottom:0;animation-delay:${Math.random()*0.9}s">${emojis[i%emojis.length]}</span>`;
+ box.innerHTML=sparks+`<div class="celeBox"><div class="big">${icon}</div><h1>LEVEL UP!</h1><p><b>${esc(name)}</b></p><p>Livello ${lv}</p><p class="small" style="margin-top:16px">Tocca per chiudere</p></div>`;
+ box.classList.add("on");setTimeout(()=>box.classList.remove("on"),6000);
 }
 function celebrateAch(a){
  const box=document.getElementById("celebrate");
  let sparks="";const emojis=["🏆","⭐","✨","🎉","💫"];
  for(let i=0;i<36;i++)sparks+=`<span class="spark" style="left:${Math.random()*96}%;bottom:0;animation-delay:${Math.random()*0.9}s">${emojis[i%emojis.length]}</span>`;
  box.innerHTML=sparks+`<div class="celeBox"><div class="big">${a.icone}</div><h1>CONQUISTA!</h1><p><b>${esc(a.nome)}</b></p><p>${esc(a.desc)}</p><p class="small" style="margin-top:16px">Tocca per chiudere</p></div>`;
- box.classList.add("on");setTimeout(()=>box.classList.remove("on"),6000);
-}
- function celebrate(icon,name,lv){
- const box=document.getElementById("celebrate");
- let sparks="";const emojis=["⭐","✨","🎉","💫","🌟"];
- for(let i=0;i<36;i++)sparks+=`<span class="spark" style="left:${Math.random()*96}%;bottom:0;animation-delay:${Math.random()*0.9}s">${emojis[i%emojis.length]}</span>`;
- box.innerHTML=sparks+`<div class="celeBox"><div class="big">${icon}</div><h1>LEVEL UP!</h1><p><b>${esc(name)}</b></p><p>Livello ${lv}</p><p class="small" style="margin-top:16px">Tocca per chiudere</p></div>`;
  box.classList.add("on");setTimeout(()=>box.classList.remove("on"),6000);
 }
 firebase.auth().signInAnonymously().catch(()=>{});
@@ -247,7 +248,7 @@ function lockedBook(i){
 function unlockBook(i){
  const b=S.books[i];
  b.title=document.getElementById("bt").value.trim()||("Libro "+(i+1));
- b.locked=false;b.chars=[];b.tokens=[];b.diario=[];b.maps=[];b.currentMap="";b.historico=[];b.arsenale=[];b.missao="";b.aviso="";
+ b.locked=false;b.chars=[];b.tokens=[];b.diario=[];b.maps=[];b.currentMap="";b.historico=[];b.arsenale=[];b.conquistas=[];b.missao="";b.aviso="";
  save();closeModal();openBook(b.id);
 }
 function renderBook(){
@@ -278,7 +279,7 @@ function charList(b){
  let h=`<div class="grid">${b.chars.map(c=>`<div class="card char" onclick="view.char='${c.id}';render()" style="border-top:5px solid ${c.color}">
  ${c.img?`<img class="avatar" src="${c.img}">`:`<div class="noimg">🧙</div>`}
  <h3 style="margin-top:8px">${esc(c.name)}</h3><p class="small">${esc(c.classe||"Classe da compilare")} · Livello ${c.nivel}</p>
- <p class="small">❤️ ${c.hp}/${c.hpMax} &nbsp; 🔮 ${c.mp}/${c.mpMax} &nbsp; 🛡 CA ${c.armadura}</p></div>`).join("")}</div>`;
+ <p class="small">❤️ ${c.hp}/${c.hpMax} &nbsp; 🔮 ${c.mp}/${c.mpMax} &nbsp; 🛡 CA ${c.armadura} &nbsp; 🪙 ${c.ouro||0}</p></div>`).join("")}</div>`;
  if(!b.chars.length)h+=`<div class="card"><p class="small">Libro vuoto. Crea i personaggi o portali da un altro libro.</p></div>`;
  if(master)h+=`<div class="row"><button class="btn" onclick="addChar()">+ Personaggio nuovo</button><button class="btn2" onclick="importChar()">📥 Porta da un altro libro</button></div>
  ${b.chars.length?`<div class="row"><button class="btnred" onclick="clearChars()">🗑 Svuota tutti i personaggi</button></div>`:""}`;
@@ -290,7 +291,7 @@ function importChar(){
  const others=[];S.books.forEach(b=>{if(b.id!==view.book&&!b.locked)b.chars.forEach(c=>others.push({b,c}))});
  if(!others.length){alert("Nessun personaggio in altri libri");return}
  window._others=others;
- openModal(`<h2>Porta un personaggio</h2><p class="small">Arriva com'è adesso: livello, XP, zaino, poteri ed equipaggiamento. L'originale resta nel suo libro.</p>
+ openModal(`<h2>Porta un personaggio</h2><p class="small">Arriva com'è adesso: livello, XP, oro, zaino, poteri ed equipaggiamento. L'originale resta nel suo libro.</p>
  ${others.map((o,i)=>`<div class="row"><button class="btn2" onclick="doImport(${i})">${esc(o.c.name)} <span class="small">(${esc(o.b.title)} · Livello ${o.c.nivel})</span></button></div>`).join("")}
  <div class="row"><button class="btn2" onclick="closeModal()">Annulla</button></div>`);
 }
@@ -323,7 +324,7 @@ function charSheet(b){
  <p class="small" style="text-align:center">${esc(c.classe)} · ${esc(c.race)} · Livello ${c.nivel}</p>
  <p class="small" style="text-align:center">⭐ XP ${c.xp}/${xpNeed(c.nivel)}</p>
  <div class="bar xp"><i style="width:${pct(c.xp,xpNeed(c.nivel))}%"></i></div>
- ${master?`<div class="row"><button class="btn" onclick="giveCharXP()">⭐ Dai XP</button></div>`:""}
+ ${master?`<div class="row"><button class="btn" onclick="giveCharXP()">⭐ Dai XP</button><button class="btn" onclick="changeGold()">🪙 Oro +/−</button></div>`:""}
  <div class="bodygrid" style="margin-top:12px">
   <div>${c.img?`<img class="portrait" src="${c.img}">`:`<div class="noportrait">🧙</div>`}
   ${master?`<div class="row"><button class="btn2" onclick="pickImage(v=>{getChar(book()).img=v;save();render()})">🖼 Foto corpo intero</button></div>`:""}</div>
@@ -341,7 +342,7 @@ function charSheet(b){
  <div style="margin-top:14px">
  <span class="chip">❤️ HP ${c.hp}/${c.hpMax}</span><span class="chip">🔮 Mana ${c.mp}/${c.mpMax}</span>
  <span class="chip">🛡 CA ${c.armadura}</span><span class="chip">🧱 Difesa ${c.difesa}</span>
- h+=`<span class="chip">🪙 Oro ${c.ouro||0}</span>`;
+ <span class="chip">🪙 Oro ${c.ouro||0}</span>
  <span class="chip">🎒 Zaino ${c.pack} ${used}/${cap}</span>
  <div class="bar hp"><i style="width:${pct(c.hp,c.hpMax)}%"></i></div>
  <div class="bar mp"><i style="width:${pct(c.mp,c.mpMax)}%"></i></div></div>
@@ -354,7 +355,7 @@ function charSheet(b){
  ${c.historia?`<h2 style="margin-top:14px">Storia</h2><p>${esc(c.historia)}</p>`:""}
  ${master?`<div class="row"><button class="btn" onclick="editChar()">✏️ Modifica scheda</button><button class="btnred" onclick="delChar()">🗑 Elimina</button></div>
  <div class="row"><button class="btn2" onclick="barChange('hp',-1)">❤️ -1</button><button class="btn2" onclick="barChange('hp',1)">❤️ +1</button><button class="btn2" onclick="barChange('mp',-1)">🔮 -1</button><button class="btn2" onclick="barChange('mp',1)">🔮 +1</button></div>`:""}
- </div>`<button class="btn" onclick="changeGold()">🪙 Ouro +/−</button>;
+ </div>`;
 
  h+=`<div class="card"><h2>✨ Poteri</h2>${c.poderes.length?c.poderes.map(p=>{
   const dots="●".repeat(p.livello)+"○".repeat(p.livelloMax-p.livello);
@@ -399,17 +400,26 @@ function charSheet(b){
  ${master?`<button class="btn" onclick="addItem()">+ Oggetto</button>`:""}</div>`;
 
  const myAch=(b.conquistas||[]).filter(a=>a.donos.includes(c.id));
-const lockedAch=(b.conquistas||[]).filter(a=>!a.donos.includes(c.id)&&!a.oculta);
-h+=`<div class="card"><h2>🏆 Conquiste ${myAch.length}/${(b.conquistas||[]).length}</h2>
-${myAch.length?myAch.map(a=>`<div class="card"><b style="font-size:20px">${a.icone} ${esc(a.nome)}</b><p class="small">${esc(a.desc)}</p></div>`).join(""):'<p class="small">Ancora nessuna conquista.</p>'}
-${lockedAch.length?`<p class="small">🔒 Da sbloccare: ${lockedAch.map(a=>esc(a.nome)).join(", ")}</p>`:""}</div>`;
-if(master)h+=`<div class="card"><h2>🤫 Note segrete</h2><textarea id="notes" rows="4">${esc(c.notas)}</textarea><button class="btn" onclick="getChar(book()).notas=notes.value;save();alert('Salvato')">Salva note</button></div>`;
+ const lockedAch=(b.conquistas||[]).filter(a=>!a.donos.includes(c.id)&&!a.oculta);
+ h+=`<div class="card"><h2>🏆 Conquiste ${myAch.length}/${(b.conquistas||[]).length}</h2>
+ ${myAch.length?myAch.map(a=>`<div class="card"><b style="font-size:20px">${a.icone} ${esc(a.nome)}</b><p class="small">${esc(a.desc)}</p></div>`).join(""):'<p class="small">Ancora nessuna conquista.</p>'}
+ ${lockedAch.length?`<p class="small">🔒 Da sbloccare: ${lockedAch.map(a=>esc(a.nome)).join(", ")}</p>`:""}</div>`;
+
+ if(master)h+=`<div class="card"><h2>🤫 Note segrete</h2><textarea id="notes" rows="4">${esc(c.notas)}</textarea><button class="btn" onclick="getChar(book()).notas=notes.value;save();alert('Salvato')">Salva note</button></div>`;
  return h;
 }
 function toggleStatus(s){const c=getChar(book());c.status=c.status.includes(s)?c.status.filter(x=>x!==s):[...c.status,s];save();render()}
 function attrChange(a,d){const c=getChar(book());c.attrs[a]=Math.max(1,Math.min(30,c.attrs[a]+d));save();render()}
 function setPack(p){const c=getChar(book());if(usedSlots(c)>PACKS[p]){alert("Non ci sta tutto in uno zaino "+p+"!");return}c.pack=p;save();render()}
 function giveCharXP(){const b=book(),c=getChar(b);const v=+prompt("Quanti XP per "+c.name+"?");if(!v)return;const up=addXP(c,v,c.name,b);hist(b,c.name+" ha ricevuto "+v+" XP");save();render();if(up)alert("⬆ "+c.name+" è salito al livello "+c.nivel+"!")}
+function changeGold(){
+ const b=book(),c=getChar(b);
+ const v=+prompt("Oro per "+c.name+" (usa - per togliere). Adesso ha "+(c.ouro||0));
+ if(!v)return;
+ c.ouro=Math.max(0,(c.ouro||0)+v);
+ hist(b,c.name+(v>0?" ha ricevuto ":" ha speso ")+Math.abs(v)+" monete d'oro (totale "+c.ouro+")");
+ save();render();
+}
 function findItem(where,key){const c=getChar(book());return where==="equip"?c.equip[key]:c.itens.find(x=>x.id===key)}
 function giveItemXP(where,key){const b=book(),it=findItem(where,key);const v=+prompt("Quanti XP per "+it.nome+"?");if(!v)return;const up=addXP(it,v,it.nome,b);hist(b,it.nome+" ha ricevuto "+v+" XP");save();render();if(up)alert("⬆ "+it.nome+" è salito al livello "+it.livello+"!")}
 function editElements(where,key){const it=findItem(where,key);
@@ -451,7 +461,7 @@ function editChar(){const c=getChar(book());openModal(`<h2>Modifica scheda</h2>
 <label>Difesa</label><input id="cd" type="number" value="${c.difesa}">
 <label>Storia</label><textarea id="cs">${esc(c.historia)}</textarea>
 <button class="btn" style="width:100%" onclick="saveChar()">Salva scheda</button>
-<p class="small">Attributi e zaino si cambiano con i pulsanti sulla scheda.</p>`)}
+<p class="small">Attributi, oro e zaino si cambiano con i pulsanti sulla scheda.</p>`)}
 function saveChar(){const c=getChar(book());
  c.name=cn.value;c.player=cp.value;c.classe=cc.value;c.race=cr.value;c.nivel=+cl.value;c.color=co.value;
  c.hp=+ch.value;c.hpMax=+chm.value;c.mp=+cm.value;c.mpMax=+cmm.value;c.armadura=+ca.value;c.difesa=+cd.value;c.historia=cs.value;
@@ -557,14 +567,7 @@ function saveEditItem(where,key){
 function useItem(id){const b=book(),c=getChar(b),it=c.itens.find(x=>x.id===id);it.vazio=true;hist(b,c.name+" ha usato "+it.nome);save();render()}
 function refillItem(id){getChar(book()).itens.find(x=>x.id===id).vazio=false;save();render()}
 function delItem(id){const c=getChar(book());c.itens=c.itens.filter(x=>x.id!==id);save();render()}
-function changeGold(){
- const b=book(),c=getChar(b);
- const v=+prompt("Ouro per "+c.name+" (usa - per togliere). Adesso ha "+(c.ouro||0));
- if(!v)return;
- c.ouro=Math.max(0,(c.ouro||0)+v);
- hist(b,c.name+(v>0?" ha ricevuto ":" ha speso ")+Math.abs(v)+" monete d'oro (totale "+c.ouro+")");
- save();render();
-}
+
 function conquiste(b){
  let h=`<div class="card"><h2>🏆 Conquiste</h2><p class="small">Crea le conquiste e tocca un nome per sbloccarla. Le occulte i giocatori non le vedono finché non le vincono.</p>
  <div class="row"><button class="btn" onclick="achForm('')">+ Nuova conquista</button></div></div>`;
@@ -599,8 +602,9 @@ function toggleAch(aid,cid){
  save();render();
 }
 function delAch(id){if(!confirm("Eliminare questa conquista?"))return;const b=book();b.conquistas=b.conquistas.filter(x=>x.id!==id);save();render()}
+
 function arsenale(b){
- let h=`<div class="card"><h2>🏹 Arsenale del Master</h2><p class="small">Il tuo magazzino: armi, armature, pozioni, di tutto. Da qui mandi il bottino negli zaini.</p>
+ let h=`<div class="card"><h2>🏹 Arsenale del Master</h2><p class="small">Il tuo magazzino: armi, armature, pozioni, di tutto. Da qui mandi il bottino negli zaini. Gli oggetti sono unici: quando li dai, escono dall'arsenale.</p>
  <div class="row"><button class="btn" onclick="addArsenal()">+ Nuovo oggetto</button></div></div>`;
  h+=b.arsenale.length?b.arsenale.map(it=>`<div class="card">
  ${itemImg(it)?`<img class="itemimg" src="${itemImg(it)}">`:""}
@@ -611,7 +615,7 @@ function arsenale(b){
  <button class="btn2" onclick="editArsenal('${it.id}')">✏️</button>
  <button class="btnred" onclick="delArsenal('${it.id}')">Elimina</button></div></div>`).join(""):'<div class="card"><p class="small">Arsenale vuoto.</p></div>';
  h+=`<div class="card"><h2>🎒 Zaini dei giocatori</h2><p class="small">Qui togli o riprendi in arsenale quello che buttano via, perdono o rompono.</p>
- ${b.chars.map(c=>`<h3 style="margin-top:12px">${esc(c.name)} <span class="small">zaino ${c.pack} ${usedSlots(c)}/${PACKS[c.pack]}</span></h3>
+ ${b.chars.map(c=>`<h3 style="margin-top:12px">${esc(c.name)} <span class="small">zaino ${c.pack} ${usedSlots(c)}/${PACKS[c.pack]} · 🪙 ${c.ouro||0}</span></h3>
  ${c.itens.length?c.itens.map(it=>`<div class="row"><span style="flex:2">${esc(it.nome)} <span class="small">(${it.size} spazi${it.vazio?", vuota":""})</span></span><button class="btn2" onclick="sendToArsenal('${c.id}','${it.id}')">🏹 Arsenale</button><button class="btnred" onclick="masterRemove('${c.id}','${it.id}')">Togli</button></div>`).join(""):'<p class="small">Vuoto</p>'}
  ${EQUIP.filter(e=>c.equip[e[0]]).map(e=>`<div class="row"><span style="flex:2">${e[1]}: ${esc(c.equip[e[0]].nome)}</span><button class="btn2" onclick="sendEquipToArsenal('${c.id}','${e[0]}')">🏹 Arsenale</button><button class="btnred" onclick="masterRemoveEquip('${c.id}','${e[0]}')">Togli</button></div>`).join("")}`).join("")}
  </div>`;
