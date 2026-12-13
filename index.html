@@ -165,7 +165,44 @@ function normalize(){
 }
 function book(){return S.books.find(b=>b.id===view.book)}
 function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>ref.set(S).catch(e=>alert("Errore salvataggio: "+e.message)),250)}
+const imgCache={},imgUploaded=new Set();
+let migrated=false;
+function imgHash(s){let h1=5381,h2=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=((h1*33)^c)>>>0;h2=((h2*31)+c)>>>0}return "i"+h1.toString(36)+h2.toString(36)+s.length.toString(36)}
+function walkImgs(o,fn){
+ if(!o||typeof o!=="object")return;
+ if(Array.isArray(o)){o.forEach(x=>walkImgs(x,fn));return}
+ Object.keys(o).forEach(k=>{
+  if((k==="img"||k==="imgVuota"||k==="cover")&&typeof o[k]==="string")fn(o,k);
+  else walkImgs(o[k],fn);
+ });
+}
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(persist,250)}
+async function persist(){
+ try{
+  const clone=JSON.parse(JSON.stringify(S));
+  const writes=[];let extracted=0;
+  walkImgs(clone,(o,k)=>{
+   const v=o[k];
+   if(v.startsWith("data:[STRIPPED]
+    const id=imgHash(v);
+    imgCache[id]=v;
+    if(!imgUploaded.has(id)){imgUploaded.add(id);writes.push(db.collection("immagini_v1").doc(id).set({data:v}))}
+    o[k]="img:"+id;extracted++;
+   }
+  });
+  await Promise.all(writes);
+  await ref.set(clone);
+  if(extracted>5&&!migrated){migrated=true;alert("✅ Foto separate! "+extracted+" foto ora vivono fuori dalle schede. Limite risolto.")}
+ }catch(e){alert("Errore salvataggio: "+e.message)}
+}
+async function resolveImgs(root){
+ const ids=new Set();
+ walkImgs(root,(o,k)=>{if(o[k].startsWith("img:"))ids.add(o[k].slice(4))});
+ await Promise.all([...ids].filter(id=>!imgCache[id]).map(async id=>{
+  try{const d=await db.collection("immagini_v1").doc(id).get();if(d.exists){imgCache[id]=d.data().data;imgUploaded.add(id)}}catch(e){}
+ }));
+ walkImgs(root,(o,k)=>{if(o[k].startsWith("img:"))o[k]=imgCache[o[k].slice(4)]||""});
+}
 function hist(b,txt){b.historico.unshift({id:uid(),txt,when:new Date().toLocaleString("it-IT")});b.historico=b.historico.slice(0,200)}
 function mod(v){const m=Math.floor((v-10)/2);return (m>=0?"+":"")+m}
 function pct(a,m){return Math.max(0,Math.min(100,m?100*a/m:0))}
@@ -222,7 +259,7 @@ function celebrateAch(a){
 firebase.auth().signInAnonymously().catch(()=>{});
 ref.onSnapshot(async snap=>{
  if(!snap.exists){S=defState();await ref.set(S)}else S=snap.data();
- normalize();checkLevelUps();render();
+ normalize();await resolveImgs(S);checkLevelUps();render();
 },e=>{document.getElementById("app").innerHTML="Errore di connessione: "+esc(e.message)});
 
 function render(){
@@ -240,7 +277,7 @@ function renderShelf(){
   else h+=`<div class="book" onclick="openBook('${b.id}')">${b.cover?`<img src="${b.cover}">`:""}<div class="t">${esc(b.title||"Senza titolo")}</div></div>`;
  });
  h+=`</div><div class="plank"></div>`;
- if(master)h+=`<div class="card"><b>Modalità Master</b><p class="small">Tocca un libro bloccato per compilarlo e sbloccarlo. Backup completo:</p><div class="row"><button class="btn" onclick="exportBackup()">⬇ Esporta backup</button><button class="btn2" onclick="document.getElementById('backupFile').click()">⬆ Importa</button></div><div class="row"><button class="btn2" onclick="changePin()">Cambia PIN</button></div></div>`;
+ if(master)h+=`<div class="card"><b>Modalità Master</b><p class="small">Tocca un libro bloccato per compilarlo e sbloccarlo. Backup completo:</p><div class="row"><button class="btn" onclick="exportBackup()">⬇ Esporta backup</button><button class="btn2" onclick="document.getElementById('backupFile').click()">⬆ Importa</button></div><div class="row"><button class="btn2" onclick="changePin()">Cambia PIN</button><button class="btn" onclick="compressAll()">🗜 Comprimi foto</button></div></div>`;
  document.getElementById("app").innerHTML=h;
 }
 function openBook(id){view.book=id;view.tab="personaggi";view.char=null;render()}
@@ -777,17 +814,57 @@ async function masterToggle(){
  render();
 }
 function changePin(){const p=prompt("Nuovo PIN");if(p){S.pin=p;save();alert("PIN cambiato")}}
-function exportBackup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="libreria-backup.json";a.click()}
+async function compressAll(){
+ if(!confirm("Comprimere tutte le foto? Ci vuole qualche secondo."))return;
+ const refs=[];
+ S.books.forEach(b=>{
+  refs.push([b,"cover"]);
+  b.chars.forEach(c=>{refs.push([c,"img"]);
+   c.itens.forEach(it=>{refs.push([it,"img"]);refs.push([it,"imgVuota"])});
+   Object.values(c.equip||{}).forEach(it=>{refs.push([it,"img"]);refs.push([it,"imgVuota"])});
+   c.poderes.forEach(p=>refs.push([p,"img"]))});
+  b.arsenale.forEach(it=>{refs.push([it,"img"]);refs.push([it,"imgVuota"])});
+  b.diario.forEach(d=>refs.push([d,"img"]));
+  b.maps.forEach(m=>refs.push([m,"img"]));
+  b.tokens.forEach(t=>refs.push([t,"img"]));
+ });
+ let done=0;
+ for(const [obj,key] of refs){
+  const v=obj[key];
+  if(!v||!v.startsWith("data:image"))continue;
+  obj[key]=await shrink(v);
+  done++;
+ }
+ try{await ref.set(S);alert("Fatto! "+done+" foto compresse e salvate. Ora puoi salvare di nuovo.")}
+ catch(e){alert("Ancora troppo grande: "+e.message)}
+ render();
+}
+function shrink(src){
+ return new Promise(res=>{
+  const img=new Image();
+  img.onload=()=>{
+   const max=700,sc=Math.min(1,max/Math.max(img.width,img.height));
+   if(sc===1&&src.length<90000)return res(src);
+   const cv=document.createElement("canvas");
+   cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);
+   cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+   res(cv.toDataURL("image/jpeg",0.6));
+  };
+  img.onerror=()=>res(src);
+  img.src=src;
+ });
+}
+ function exportBackup(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="libreria-backup.json";a.click()}
 document.getElementById("backupFile").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{if(confirm("Importare sostituisce tutto. Continuare?")){S=JSON.parse(t);normalize();save();render()}})};
 let imgCb=null;
 function pickImage(cb){imgCb=cb;document.getElementById("file").click()}
 document.getElementById("file").onchange=e=>{
  const f=e.target.files[0];e.target.value="";if(!f||!imgCb)return;
  const img=new Image();img.onload=()=>{
-  const max=1000,sc=Math.min(1,max/Math.max(img.width,img.height));
+  const max=800,sc=Math.min(1,max/Math.max(img.width,img.height));
   const cv=document.createElement("canvas");cv.width=img.width*sc;cv.height=img.height*sc;
   cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
-  imgCb(cv.toDataURL("image/jpeg",0.72));
+  imgCb(cv.toDataURL("image/jpeg",0.62));
  };
  img.src=URL.createObjectURL(f);
 };
