@@ -138,7 +138,7 @@ function normalize(){
  if(!S||!S.books)S=defState();
  S.books.forEach(b=>{
   b.chars=b.chars||[];b.diario=b.diario||[];b.maps=b.maps||[];b.tokens=b.tokens||[];b.historico=b.historico||[];b.arsenale=(b.arsenale||[]).map(fixItem);b.conquistas=b.conquistas||[];
-  b.conquistas.forEach(a=>{a.donos=a.donos||[]});
+  b.conquistas.forEach(a=>{a.donos=a.donos||[];a.esclusiva=a.esclusiva||false});
   b.chars.forEach(c=>{
    const d=newChar(c.name||"Personaggio");
    Object.keys(d).forEach(k=>{if(c[k]===undefined)c[k]=d[k]});
@@ -440,10 +440,12 @@ function charSheet(b){
  ${master?`<div class="row"><button class="btn" onclick="addItem()">+ Oggetto</button></div>`:""}</div>`;
 
  const myAch=(b.conquistas||[]).filter(a=>a.donos.includes(c.id));
- const lockedAch=(b.conquistas||[]).filter(a=>!a.donos.includes(c.id)&&!a.oculta);
+ const lockedAch=(b.conquistas||[]).filter(a=>!a.donos.includes(c.id)&&!a.oculta&&!(a.esclusiva&&a.donos.length));
+ const takenAch=(b.conquistas||[]).filter(a=>a.esclusiva&&a.donos.length&&!a.donos.includes(c.id)&&!a.oculta);
  h+=`<div class="card"><h2>🏆 Conquiste ${myAch.length}/${(b.conquistas||[]).length}</h2>
  ${myAch.length?myAch.map(a=>`<div class="card"><b style="font-size:20px">${a.icone} ${esc(a.nome)}</b><p class="small">${esc(a.desc)}</p></div>`).join(""):'<p class="small">Ancora nessuna conquista.</p>'}
- ${lockedAch.length?`<p class="small">🔒 Da sbloccare: ${lockedAch.map(a=>esc(a.nome)).join(", ")}</p>`:""}</div>`;
+ ${lockedAch.length?`<p class="small">🔒 Da sbloccare: ${lockedAch.map(a=>(a.esclusiva?"👑 ":"")+esc(a.nome)).join(", ")}</p>`:""}
+ ${takenAch.length?`<p class="small">👑 Già prese da altri: ${takenAch.map(a=>esc(a.nome)+" ("+esc((b.chars.find(x=>x.id===a.donos[0])||{}).name||"?")+")").join(", ")}</p>`:""}</div>`;
 
  if(master)h+=`<div class="card"><h2>🤫 Note segrete</h2><textarea id="notes" rows="4">${esc(c.notas)}</textarea><button class="btn" onclick="getChar(book()).notas=notes.value;save();alert('Salvato')">Salva note</button></div>`;
  return h;
@@ -657,10 +659,10 @@ function conquiste(b){
  let h=`<div class="card"><h2>🏆 Conquiste</h2><p class="small">Crea le conquiste e tocca un nome per sbloccarla. Le occulte i giocatori non le vedono finché non le vincono.</p>
  <div class="row"><button class="btn" onclick="achForm('')">+ Nuova conquista</button></div></div>`;
  h+=b.conquistas.length?b.conquistas.map(a=>`<div class="card">
- <b style="font-size:20px">${a.icone} ${esc(a.nome)}</b> ${a.oculta?'<span class="hiddenTag">🙈 Occulta</span>':""}
+ <b style="font-size:20px">${a.icone} ${esc(a.nome)}</b> ${a.oculta?'<span class="hiddenTag">🙈 Occulta</span>':""} ${a.esclusiva?'<span class="hiddenTag" style="color:#e8c45a">👑 Esclusiva</span>':""}
  <p class="small">${esc(a.desc)}</p>
  <p class="small">🏅 ${a.donos.length}/${b.chars.length} l'hanno vinta</p>
- <div class="row">${b.chars.map(c=>`<button class="${a.donos.includes(c.id)?"btn":"btn2"}" onclick="toggleAch('${a.id}','${c.id}')">${a.donos.includes(c.id)?"🏆 ":""}${esc(c.name)}</button>`).join("")}</div>
+ <div class="row">${b.chars.map(c=>`<button class="${a.donos.includes(c.id)?"btn":"btn2"}" onclick="<button class="${a.donos.includes(c.id)?"btn":"btn2"}" onclick="toggleAch('${a.id}','${c.id}')">${a.donos.includes(c.id)?"🏆 ":(a.esclusiva&&a.donos.length?"🔒 ":"")}${esc(c.name)}</button>,'${c.id}')">${a.donos.includes(c.id)?"🏆 ":""}${esc(c.name)}</button>`).join("")}</div>
  <div class="row"><button class="btn2" onclick="achForm('${a.id}')">✏️</button><button class="btnred" onclick="delAch('${a.id}')">Elimina</button></div>
  </div>`).join(""):'<div class="card"><p class="small">Ancora nessuna conquista.</p></div>';
  return h;
@@ -672,16 +674,18 @@ function achForm(id){
  <label>Nome</label><input id="anome" value="${esc(a?a.nome:"")}">
  <label>Descrizione (come si vince)</label><textarea id="adesc">${esc(a?a.desc:"")}</textarea>
  <label>Visibilità</label><select id="aocc"><option value="0" ${a&&!a.oculta?"selected":""}>👁 Visibile, sanno che esiste</option><option value="1" ${a&&a.oculta?"selected":""}>🙈 Occulta, sorpresa</option></select>
+  <label>Tipo</label><select id="aexc"><option value="0" ${a&&!a.esclusiva?"selected":""}>👥 Collettiva, tutti possono vincerla</option><option value="1" ${a&&a.esclusiva?"selected":""}>👑 Esclusiva, solo il primo</option></select>
  <button class="btn" style="width:100%" onclick="saveAch('${id}')">Salva conquista</button>`);
 }
 function saveAch(id){
  const b=book();
- if(id){const a=b.conquistas.find(x=>x.id===id);a.icone=aico.value;a.nome=anome.value;a.desc=adesc.value;a.oculta=aocc.value==="1"}
- else b.conquistas.push({id:uid(),icone:aico.value,nome:anome.value||"Conquista",desc:adesc.value,oculta:aocc.value==="1",donos:[]});
+  if(id){const a=b.conquistas.find(x=>x.id===id);a.icone=aico.value;a.nome=anome.value;a.desc=adesc.value;a.oculta=aocc.value==="1";a.esclusiva=aexc.value==="1"}
+ else b.conquistas.push({id:uid(),icone:aico.value,nome:anome.value||"Conquista",desc:adesc.value,oculta:aocc.value==="1",esclusiva:aexc.value==="1",donos:[]});
  save();closeModal();render();
 }
 function toggleAch(aid,cid){
  const b=book(),a=b.conquistas.find(x=>x.id===aid),c=b.chars.find(x=>x.id===cid);
+  if(a.esclusiva&&a.donos.length&&!a.donos.includes(cid)){const w=b.chars.find(x=>x.id===a.donos[0]);alert("👑 Già vinta da "+(w?w.name:"qualcuno")+"! È esclusiva, solo il primo la prende.");return}
  if(a.donos.includes(cid))a.donos=a.donos.filter(x=>x!==cid);
  else{a.donos.push(cid);hist(b,"🏆 "+c.name+" ha vinto la conquista: "+a.nome)}
  save();render();
