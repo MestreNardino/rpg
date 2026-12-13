@@ -873,7 +873,8 @@ function tavolo(b){
    h+=iniziativaHtml(b);
   h+=`<div class="card"><b>🗺 Mappe</b><div class="row"><button class="btn" onclick="addMap()">+ Carica mappa</button></div>
   ${b.maps.map(m=>`<div class="row"><button class="${b.currentMap===m.id?"btn":"btn2"}" onclick="book().currentMap='${m.id}';save();render()">${b.currentMap===m.id?"▶ Sul tavolo: ":""}${esc(m.nome)}</button><button class="btnred" onclick="delMap('${m.id}')">🗑</button></div>`).join("")}</div>
-  <div class="card"><b>♟ Metti sul tavolo</b><div class="row">${b.chars.map(c=>`<button class="btn2" onclick="addCharToken('${c.id}')">${esc(c.name)}</button>`).join("")}</div>
+    <div class="card"><b>♟ Metti sul tavolo</b><div class="row">${b.chars.map(c=>`<button class="btn2" onclick="addCharToken('${c.id}')">${esc(c.name)}</button>`).join("")}</div>
+  <div class="row"><button class="btn" onclick="openCreaturePicker()">👹 Mostri e PNG di tutti i luoghi</button></div>
   <p class="small" style="margin-top:10px">Mostri e PNG entrano dal pulsante "Metti sul Tavolo" nella loro scheda del Diario. Doppio tocco su un token per toglierlo.</p></div>`;
  }else h+=`<p class="small" style="margin-top:10px">Trascina il token del tuo personaggio.</p>`;
  return h;
@@ -939,7 +940,33 @@ function delMap(id){const b=book();b.maps=b.maps.filter(m=>m.id!==id);if(b.curre
 function addCharToken(cid){const b=book(),c=b.chars.find(x=>x.id===cid);
  if(b.tokens.some(t=>t.refId===cid)){alert(c.name+" è già sul tavolo");return}
  b.tokens.push({id:uid(),refId:cid,kind:"char",name:c.name,img:c.img,color:c.color,x:20+Math.random()*60,y:30+Math.random()*40});save();render()}
-function bindTokens(b){
+function openCreaturePicker(){
+ const b=book();
+ const list=b.diario.filter(d=>d.cat==="Mostri"||d.cat==="PNG").sort((a,x)=>a.nome.localeCompare(x.nome));
+ openModal(`<h2>👹 Metti sul tavolo</h2>
+ <input id="cpSearch" placeholder="🔎 Cerca mostro o PNG..." oninput="filterCreatures(this.value)">
+ ${list.length?list.map(d=>{
+  const luogo=b.diario.find(p=>p.id===d.luogo);
+  const n=b.tokens.filter(t=>t.refId===d.id).length;
+  return `<div class="row cpRow" data-name="${esc(d.nome.toLowerCase())}" style="align-items:center">
+  ${d.img&&!d.img.startsWith("img:")?`<img src="${d.img}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 44px">`:`<span style="flex:0 0 44px;text-align:center;font-size:26px">${CAT_ICON[d.cat]}</span>`}
+  <span style="flex:2"><b>${esc(d.nome)}</b> <span class="small">${CAT_ICON[d.cat]} ${luogo?"· "+esc(luogo.nome):"· senza luogo"}${d.revelado?"":" · 🙈 nascosto"}</span></span>
+  ${n?`<span class="chip">×${n} sul tavolo</span>`:""}
+  <button class="btn" style="flex:0 0 auto" onclick="addCreatureToken('${d.id}')">+ Metti</button>
+  </div>`}).join(""):'<p class="small">Nessun mostro o PNG nel diario ancora. Creali nei luoghi del Mondo.</p>'}
+ <div class="row"><button class="btn2" onclick="closeModal()">Chiudi</button></div>`);
+}
+function filterCreatures(q){
+ q=q.toLowerCase();
+ document.querySelectorAll(".cpRow").forEach(r=>r.style.display=r.dataset.name.includes(q)?"":"none");
+}
+function addCreatureToken(id){
+ const b=book(),d=b.diario.find(x=>x.id===id);if(!d)return;
+ b.tokens.push({id:uid(),refId:d.id,kind:"creature",name:d.nome,img:d.img,x:20+Math.random()*60,y:30+Math.random()*40});
+ save();render();openCreaturePicker();
+ const s=document.getElementById("cpSearch");if(s)s.focus();
+}
+ function bindTokens(b){
  document.querySelectorAll(".token").forEach(el=>{
   const t=b.tokens.find(x=>x.id===el.dataset.id);
   const canMove=master||(t.kind==="char"&&identity===t.name);
